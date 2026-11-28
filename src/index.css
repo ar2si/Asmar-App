@@ -1,0 +1,116 @@
+@import "tailwindcss";
+
+@theme {
+  --color-olive: #4f4f35;
+  --color-olive-hover: #474730;
+  --color-olive-dark: #3b3b28;
+  --color-olive-light: #ededeb;
+  --color-sage: #87866a;
+  --color-sage-hover: #7a795f;
+  --color-sage-dark: #656550;
+  --color-sage-light: #f3f3f0;
+  --color-cream: #f8efe7;
+  --color-cream-light: #fefdfa;
+  --color-cream-hover: #dfd7d0;
+  --color-cream-dark: #bab3ad;
+  --color-danger: #991b1b;
+  --color-danger-bright: #b91c1c;
+  --font-poetry: "Amiri", "Noto Naskh Arabic", "Times New Roman", serif;
+  --font-ui: "IBM Plex Sans Arabic", "Segoe UI", tahoma, sans-serif;
+  --text-xs: 0.9375rem;
+  --text-sm: 0.9375rem;
+}
+
+@layer base {
+  html {
+    font-size: 16px;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--color-cream);
+    color: var(--color-olive-dark);
+    font-family: var(--font-ui);
+    font-size: 16px;
+    line-height: 1.75;
+    text-rendering: optimizeLegibility;
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font-family: inherit;
+    font-size: 16px;
+  }
+
+  button,
+  [role="button"],
+  a {
+    min-height: 40px;
+    min-width: 40px;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-olive);
+    outline-offset: 2px;
+  }
+}
+
+html.simplified [data-decorative="true"] {
+  opacity: 0.22;
+  filter: grayscale(0.85);
+  pointer-events: none;
+  user-select: none;
+}
+
+html.simplified [data-primary="true"] {
+  outline: 3px solid var(--color-olive);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 7px color-mix(in srgb, var(--color-olive) 28%, transparent);
+  position: relative;
+  z-index: 5;
+}
+
+html.high-contrast {
+  --color-olive: #000000;
+  --color-olive-hover: #000000;
+  --color-olive-dark: #000000;
+  --color-olive-light: #ffffff;
+  --color-sage: #1a1a1a;
+  --color-sage-hover: #000000;
+  --color-sage-dark: #000000;
+  --color-sage-light: #ffffff;
+  --color-cream: #ffffff;
+  --color-cream-light: #ffffff;
+  --color-cream-hover: #f3f3f3;
+  --color-cream-dark: #1a1a1a;
+  --color-danger: #991b1b;
+  --color-danger-bright: #b91c1c;
+  background: #ffffff;
+  color: #000000;
+}
+
+html.high-contrast body {
+  background: #ffffff;
+  color: #000000;
+}
+
+html.high-contrast .hero-photo {
+  opacity: 0;
+}
+
+html.high-contrast .hero-scrim {
+  background: #ffffff !important;
+}
+
+html.high-contrast .on-image {
+  color: #000000 !important;
+}
+
+html.high-contrast :focus-visible,
+html.simplified [data-primary="true"] {
+  outline-color: #000000;
+}
