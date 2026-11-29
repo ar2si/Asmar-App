@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react"
 import {
   eraById,
   eras,
@@ -10,6 +11,14 @@ import {
 } from "../data/content"
 import { useApp } from "../context/AppContext"
 import { Chip, PoetMark } from "../components/ui"
+
+const reportedEmptyAttempts = new Set()
+
+const QUICK_SEARCH_SUGGESTIONS = [
+  { label: "المتنبي", query: "المتنبي" },
+  { label: "غزل", query: "غزل" },
+  { label: "رثاء", query: "رثاء" },
+]
 
 export function EraView() {
   const { view, openEra, openPoet, openPoem } = useApp()
@@ -94,10 +103,146 @@ export function GenreView() {
 }
 
 export function SearchResults() {
-  const { view, openPoem, openPoet } = useApp()
+  const {
+    view,
+    openPoem,
+    openPoet,
+    go,
+    setQuery,
+    runSearch,
+    submitSearch,
+    openEra,
+    openGenre,
+    reportError,
+  } = useApp()
+
+  const [localSearch, setLocalSearch] = useState(view.query || "")
   const hits = view.hits || { poems: [], poets: [] }
+  const isEmpty = view.name === "empty" || (hits.poems.length === 0 && hits.poets.length === 0)
+
+  useEffect(() => {
+    setLocalSearch(view.query || "")
+  }, [view.query])
+
+  useEffect(() => {
+    if (!isEmpty) return
+    const q = (view.query || "").trim()
+    const attempt = view.attempt ?? `empty:${q}`
+    if (reportedEmptyAttempts.has(attempt)) return
+    reportedEmptyAttempts.add(attempt)
+    reportError({
+      type: "empty_search",
+      field: "search",
+      detail: q ? `بحث بلا نتائج عن «${q}»` : "محاولة بحث فارغة",
+    })
+  }, [isEmpty, view.attempt, view.query, reportError])
+
+  const executeSearch = (term) => {
+    const clean = term.trim()
+    setLocalSearch(clean)
+    setQuery(clean)
+    if (typeof runSearch === "function") {
+      runSearch(clean)
+    } else if (typeof submitSearch === "function") {
+      submitSearch(clean)
+    }
+  }
+
+  const handleSearchSubmit = (e) => {
+    e.preventDefault()
+    executeSearch(localSearch)
+  }
+
+  const searchBar = (
+    <form onSubmit={handleSearchSubmit} role="search" aria-label="البحث في أسمار" className="mb-7 flex gap-2">
+      <label htmlFor="results-search-input" className="sr-only">
+        ابحث عن قصيدة أو شاعر أو غرض
+      </label>
+      <input
+        id="results-search-input"
+        type="search"
+        data-dwell="search"
+        value={localSearch}
+        onChange={(e) => setLocalSearch(e.target.value)}
+        placeholder="ابحث عن قصيدة، شاعر، أو غرض شعري..."
+        className="h-12 flex-1 rounded-2xl border border-cream-dark bg-cream-light px-4 text-[15px] text-olive outline-none focus:border-olive"
+      />
+      <button
+        type="submit"
+        className="h-12 shrink-0 rounded-2xl bg-olive px-6 text-[15px] font-medium text-cream-light transition hover:bg-olive-hover"
+      >
+        بحث
+      </button>
+    </form>
+  )
+
+  if (isEmpty) {
+    return (
+      <section
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        aria-label="بحث فارغ أو بلا نتائج"
+        className="mx-auto max-w-5xl px-4 py-10"
+      >
+        {searchBar}
+
+        <h1 className="font-poetry text-4xl text-olive md:text-5xl">لم نجد ما تبحث عنه</h1>
+        <p className="mt-3 max-w-2xl text-[16px] leading-8">
+          {view.query?.trim()
+            ? `لا نتائج مطابقة لـ «${view.query.trim()}». جرّب كلمة أخرى أو استعرض العصور والأغراض.`
+            : "بحث فارغ أو بلا نتائج. اكتب اسماً أو بيتاً أو غرضاً، أو تصفّح العصور والأغراض."}
+        </p>
+
+        <div className="mt-4 flex flex-wrap items-center gap-2" aria-label="اقتراحات بحث سريعة">
+          <span className="text-[14px] text-sage-dark">اقتراحات:</span>
+          {QUICK_SEARCH_SUGGESTIONS.map((item) => (
+            <button
+              key={item.query}
+              type="button"
+              onClick={() => executeSearch(item.query)}
+              className="min-h-[34px] rounded-full border border-cream-dark bg-cream-light px-3 text-[13px] text-olive transition hover:bg-olive-light"
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="mt-5 flex flex-wrap gap-2">
+          <button
+            type="button"
+            className="min-h-[40px] rounded-full bg-olive px-4 text-cream-light"
+            onClick={() => {
+              setLocalSearch("")
+              setQuery("")
+              go("landing")
+            }}
+          >
+            مسح البحث
+          </button>
+          <button
+            type="button"
+            className="min-h-[40px] rounded-full border border-olive px-4 text-olive"
+            onClick={() => openEra("andalusi")}
+          >
+            تصفح العصور
+          </button>
+          <button
+            type="button"
+            className="min-h-[40px] rounded-full border border-olive px-4 text-olive"
+            onClick={() => openGenre("madh")}
+          >
+            تصفح الأغراض
+          </button>
+        </div>
+      </section>
+    )
+  }
+
   return (
     <div className="mx-auto max-w-5xl px-4 py-8">
+      {searchBar}
+
       <h1 className="font-poetry text-4xl">نتائج «{view.query}»</h1>
       <p className="mt-1 text-[15px] text-sage-dark">
         {hits.poems.length} قصيدة · {hits.poets.length} شاعر

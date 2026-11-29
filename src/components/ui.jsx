@@ -242,25 +242,32 @@ export function SystemModals() {
   if (modal.type === "auth-error") {
     return (
       <Modal title="حدث خطأ ما!!" onClose={() => setModal(null)}>
-        <div className="mb-4 flex justify-center">
-          <IconX />
-        </div>
-        <p className="rounded-2xl bg-olive px-4 py-3 text-center text-[16px] text-cream-light">
-          البريد الإلكتروني أو كلمة المرور غير صحيحة
-        </p>
-        <div className="mt-5 grid gap-3 sm:grid-cols-2">
-          <Button variant="light" onClick={() => setModal(null)}>
-            محاولة مرة أخرى
-          </Button>
-          <Button
-            variant="solid"
-            onClick={() => {
-              setModal(null)
-              go("landing")
-            }}
-          >
-            العودة للصفحة الرئيسية
-          </Button>
+        <div
+          role="alert"
+          aria-live="assertive"
+          aria-atomic="true"
+          aria-label="حدث خطأ ما. البريد الإلكتروني أو كلمة المرور غير صحيحة"
+        >
+          <div className="mb-4 flex justify-center">
+            <IconX />
+          </div>
+          <p className="rounded-2xl bg-olive px-4 py-3 text-center text-[16px] text-cream-light">
+            البريد الإلكتروني أو كلمة المرور غير صحيحة
+          </p>
+          <div className="mt-5 grid gap-3 sm:grid-cols-2">
+            <Button variant="light" onClick={() => setModal(null)}>
+              محاولة مرة أخرى
+            </Button>
+            <Button
+              variant="solid"
+              onClick={() => {
+                setModal(null)
+                go("landing")
+              }}
+            >
+              العودة للصفحة الرئيسية
+            </Button>
+          </div>
         </div>
       </Modal>
     )
@@ -269,19 +276,43 @@ export function SystemModals() {
   if (modal.type === "delete") {
     return (
       <Modal title="تأكيد الحذف" onClose={() => setModal(null)}>
-        <div className="mb-4 flex justify-center text-danger" aria-hidden="true">
-          <span className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-full border border-danger text-xl">
-            ⌫
-          </span>
-        </div>
-        <p className="text-center text-[16px]">هل أنت متأكد من أنك تريد حذف قصيدتك؟</p>
-        <div className="mt-5 grid gap-3 sm:grid-cols-2">
-          <Button variant="danger" onClick={confirmDelete}>
-            نعم، متأكد
-          </Button>
-          <Button variant="outline" onClick={moveToDraft}>
-            إضافة إلى المسودة
-          </Button>
+        <div
+          role="alert"
+          aria-live="assertive"
+          aria-atomic="true"
+          aria-label={`تأكيد حذف قصيدة ${modal.title || ""}`}
+        >
+          <div className="mb-4 flex justify-center text-danger" aria-hidden="true">
+            <span className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-full border border-danger text-xl">
+              ⌫
+            </span>
+          </div>
+          <p className="text-center text-[16px]">
+            هل أنت متأكد من أنك تريد حذف قصيدتك{modal.title ? ` «${modal.title}»` : ""}؟
+          </p>
+          <div className="mt-5 grid gap-3 sm:grid-cols-3">
+            <Button
+              variant="danger"
+              onClick={confirmDelete}
+              aria-label="تأكيد حذف القصيدة نهائياً"
+            >
+              نعم، متأكد
+            </Button>
+            <Button
+              variant="outline"
+              onClick={moveToDraft}
+              aria-label="نقل القصيدة إلى المسودات الخاصة"
+            >
+              إلى المسودة
+            </Button>
+            <Button
+              variant="light"
+              onClick={() => setModal(null)}
+              aria-label="إلغاء الحذف والعودة"
+            >
+              إلغاء
+            </Button>
+          </div>
         </div>
       </Modal>
     )
@@ -292,31 +323,38 @@ export function SystemModals() {
     if (!poem) return null
     return (
       <Modal title="التذوق البلاغي" onClose={() => setModal(null)}>
-        <p className="font-poetry text-xl leading-relaxed">{poem.title}</p>
-        <dl className="mt-3 grid grid-cols-3 gap-2 text-center text-[15px]">
-          <div className="rounded-2xl bg-olive-light p-2">
-            <dt className="text-sage-dark">البحر</dt>
-            <dd>{poem.rhetoric.bahr}</dd>
-          </div>
-          <div className="rounded-2xl bg-olive-light p-2">
-            <dt className="text-sage-dark">القافية</dt>
-            <dd>{poem.rhetoric.qafiya}</dd>
-          </div>
-          <div className="rounded-2xl bg-olive-light p-2">
-            <dt className="text-sage-dark">المقام</dt>
-            <dd>{poem.rhetoric.mood}</dd>
-          </div>
-        </dl>
-        <p className="mt-4 text-[16px] leading-8">{poem.rhetoric.summary}</p>
-        <ul className="mt-4 space-y-3">
-          {poem.rhetoric.devices.map((device) => (
-            <li key={device.name} className="rounded-2xl border border-cream-dark bg-cream p-3">
-              <p className="font-medium text-olive">{device.name}</p>
-              <p className="font-poetry text-[18px]">{device.example}</p>
-              <p className="text-[15px] text-sage-dark">{device.note}</p>
-            </li>
-          ))}
-        </ul>
+        <div
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+          aria-label={`التذوق البلاغي لقصيدة ${poem.title}`}
+        >
+          <p className="font-poetry text-xl leading-relaxed">{poem.title}</p>
+          <dl className="mt-3 grid grid-cols-3 gap-2 text-center text-[15px]">
+            <div className="rounded-2xl bg-olive-light p-2">
+              <dt className="text-sage-dark">البحر</dt>
+              <dd>{poem.rhetoric.bahr}</dd>
+            </div>
+            <div className="rounded-2xl bg-olive-light p-2">
+              <dt className="text-sage-dark">القافية</dt>
+              <dd>{poem.rhetoric.qafiya}</dd>
+            </div>
+            <div className="rounded-2xl bg-olive-light p-2">
+              <dt className="text-sage-dark">المقام</dt>
+              <dd>{poem.rhetoric.mood}</dd>
+            </div>
+          </dl>
+          <p className="mt-4 text-[16px] leading-8">{poem.rhetoric.summary}</p>
+          <ul className="mt-4 space-y-3">
+            {poem.rhetoric.devices.map((device) => (
+              <li key={device.name} className="rounded-2xl border border-cream-dark bg-cream p-3">
+                <p className="font-medium text-olive">{device.name}</p>
+                <p className="font-poetry text-[18px]">{device.example}</p>
+                <p className="text-[15px] text-sage-dark">{device.note}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
       </Modal>
     )
   }
@@ -327,14 +365,21 @@ export function SystemModals() {
 export function NoticeBanner() {
   const { notice, dismissNotice } = useApp()
   if (!notice) return null
+  const assertive = notice.tone === "contrast"
   return (
-    <div role="status" className="border-y-2 border-cream-dark bg-olive px-4 py-3 text-cream-light">
+    <div
+      role={assertive ? "alert" : "status"}
+      aria-live={assertive ? "assertive" : "polite"}
+      aria-atomic="true"
+      aria-label={notice.title}
+      className="border-y-2 border-cream-dark bg-olive px-4 py-3 text-cream-light"
+    >
       <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3">
         <div>
           <p className="font-medium">{notice.title}</p>
           <p className="text-[15px] leading-7">{notice.text}</p>
         </div>
-        <Button variant="light" onClick={dismissNotice}>
+        <Button variant="light" onClick={dismissNotice} aria-label={`إخفاء التنبيه: ${notice.title}`}>
           إخفاء التنبيه
         </Button>
       </div>
@@ -373,7 +418,10 @@ export function FrictionDrawer() {
   if (!logOpen) return null
 
   return (
-    <aside className="fixed inset-y-0 end-0 z-50 flex w-full max-w-md flex-col border-s border-cream-dark bg-cream-light shadow-2xl">
+    <aside
+      aria-label="سجل الاحتكاك وحالة التكيّف"
+      className="fixed inset-y-0 end-0 z-50 flex w-full max-w-md flex-col border-s border-cream-dark bg-cream-light shadow-2xl"
+    >
       <div className="flex items-center justify-between gap-3 border-b border-cream-dark px-4 py-3">
         <h2 className="font-poetry text-2xl">سجل الاحتكاك</h2>
         <button
@@ -385,7 +433,16 @@ export function FrictionDrawer() {
           ✕
         </button>
       </div>
-      <div className="grid grid-cols-2 gap-2 p-4 text-[15px]">
+      <p
+        role="alert"
+        aria-live="assertive"
+        aria-atomic="true"
+        aria-label="آخر خطأ مسجّل في سجل الاحتكاك"
+        className="sr-only"
+      >
+        {errorCount > 0 ? `عدد الأخطاء ${errorCount}` : ""}
+      </p>
+      <div className="grid grid-cols-2 gap-2 p-4 text-[15px]" aria-label="مؤشرات الاحتكاك والتكيّف">
         <Meter label="الحقل المراقب" value={activeField ? fieldLabel : "لا يوجد"} />
         <Meter label="زمن التوقف" value={`${dwellSeconds} ث`} />
         <Meter label="الأخطاء" value={String(errorCount)} />
@@ -394,15 +451,25 @@ export function FrictionDrawer() {
         <Meter label="التباين العالي" value={highContrast ? "مفعّل" : "متوقف"} />
       </div>
       <div className="flex gap-2 px-4">
-        <Button variant="outline" onClick={resetAdaptations}>
+        <Button variant="outline" onClick={resetAdaptations} aria-label="استعادة الوضع الافتراضي للواجهة">
           استعادة الوضع
         </Button>
-        <Button variant="light" onClick={clearLog}>
+        <Button variant="light" onClick={clearLog} aria-label="مسح سجل الاحتكاك">
           مسح السجل
         </Button>
       </div>
-      <ol className="mt-3 flex-1 space-y-2 overflow-y-auto px-4 pb-6">
-        {log.length === 0 && <li className="text-[15px] text-sage-dark">لا أحداث بعد. ركّز على البحث أو المحرر، أو أرسل بحثاً بلا نتائج.</li>}
+      <ol
+        role="status"
+        aria-live="polite"
+        aria-atomic="false"
+        aria-label="أحداث سجل الاحتكاك"
+        className="mt-3 flex-1 space-y-2 overflow-y-auto px-4 pb-6"
+      >
+        {log.length === 0 && (
+          <li className="text-[15px] text-sage-dark">
+            لا أحداث بعد. ركّز على البحث أو المحرر، أو أرسل بحثاً بلا نتائج.
+          </li>
+        )}
         {log.map((entry) => (
           <li key={entry.id} className="rounded-2xl border border-cream-dark bg-cream p-3 text-[15px]">
             <p className="font-medium text-olive">{labelFor(entry.eventType)}</p>
@@ -420,7 +487,7 @@ export function FrictionDrawer() {
 
 function Meter({ label, value }) {
   return (
-    <div className="rounded-2xl bg-olive-light px-3 py-2">
+    <div className="rounded-2xl bg-olive-light px-3 py-2" aria-label={`${label}: ${value}`}>
       <p className="text-sage-dark">{label}</p>
       <p className="font-medium text-olive-dark">{value}</p>
     </div>
@@ -432,6 +499,7 @@ function labelFor(type) {
     focus: "تركيز",
     hesitation: "تردد",
     mousemove: "حركة مؤشر",
+    empty_search: "بحث فارغ أو بلا نتائج",
     "empty-search": "بحث فارغ",
     "zero-results": "بحث بلا نتائج",
     "invalid-auth": "دخول غير صالح",
