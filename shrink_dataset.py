@@ -6,7 +6,6 @@ DATASET_PATH = Path("src/data/poems-dataset.json")
 CONTENT_PATH = Path("src/data/content.js")
 OUTPUT_PATH = Path("src/data/poems-dataset.json")
 
-# قلّلي أو زيدي الرقم حسب الحجم المطلوب (مثلاً 15000 أو 20000)
 TARGET_COUNT = 15000
 
 
