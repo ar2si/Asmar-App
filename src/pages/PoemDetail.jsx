@@ -1,8 +1,9 @@
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import datasetPoems from "../data/poems-dataset.json"
 import { eraById, genreById, poemById, poetById } from "../data/content"
 import { useApp } from "../context/AppContext"
 import { PoetMark } from "../components/ui"
+import { explainBaytWithAI, getAIQuotaStatus } from "../services/poetryAI"
 
 const WORD_GLOSSARY = {
   أَرَقٌ: "سهرٌ وطول امتناع عن النوم من الوجد أو الهم.",
@@ -28,17 +29,17 @@ const RECITERS = [
   {
     id: "abu-zubair",
     name: "أبو الزبير",
-    role: "إلقاء شعري فصيح على يوتيوب",
+    role: "إلقاء فصيح · يوتيوب",
   },
   {
     id: "falah-masbahi",
     name: "فلاح المسبحي",
-    role: "إنشاد وإلقاء عربي على يوتيوب",
+    role: "إنشاد وإلقاء · يوتيوب",
   },
   {
     id: "al-shathri",
     name: "صوت المجلس",
-    role: "إلقاء أدبي متأمل على يوتيوب",
+    role: "إلقاء أدبي · يوتيوب",
   },
 ]
 
@@ -79,8 +80,14 @@ export default function PoemDetail() {
   const { view, openPoet, setModal, likesOf, toggleLike, formatCount, go } = useApp()
   const poem = poemById(view.id)
 
+  const explanationRequestRef = useRef(0)
+
   const [selectedBayt, setSelectedBayt] = useState(null)
   const [selectedWord, setSelectedWord] = useState(null)
+  const [aiExplanation, setAiExplanation] = useState("")
+  const [aiLoading, setAiLoading] = useState(false)
+  const [aiNotice, setAiNotice] = useState("")
+  const [quota, setQuota] = useState(() => getAIQuotaStatus())
   const [followed, setFollowed] = useState(false)
   const [saved, setSaved] = useState(false)
   const [reciterIndex, setReciterIndex] = useState(0)
@@ -88,6 +95,10 @@ export default function PoemDetail() {
   const [commentOpen, setCommentOpen] = useState(false)
   const [commentText, setCommentText] = useState("")
   const [comments, setComments] = useState([])
+
+  useEffect(() => {
+    setQuota(getAIQuotaStatus())
+  }, [selectedBayt])
 
   if (!poem) {
     return (
@@ -149,6 +160,44 @@ export default function PoemDetail() {
       ? `تصنيف القصيدة: ${matchedDatasetPoem.tags.join(" · ")} — للشاعر ${poet?.name || ""} في ${era?.name || matchedDatasetPoem.poet_era || "العصر الأدبي"}.`
       : `نُظمت هذه القصيدة في غرض «${genre?.name || "الشعر العربي"}» خلال «${era?.name || "عصور الأدب"}»، معبرةً عن تجربة الشاعر «${poet?.name || ""}» ومعانيه.`)
 
+  const runBaytExplanation = async (baytObj) => {
+    if (!baytObj) return
+
+    const requestId = ++explanationRequestRef.current
+
+    setAiLoading(true)
+    setAiNotice("")
+    setAiExplanation("")
+
+    try {
+      const result = await explainBaytWithAI({
+        poemTitle: poem.title,
+        poetName: poet?.name,
+        eraName: era?.name || matchedDatasetPoem?.poet_era,
+        genreName: genre?.name,
+        baytNumber: baytObj.number,
+        sadr: baytObj.sadr,
+        ajuz: baytObj.ajuz,
+        fallbackExplanation: baytObj.explanation,
+      })
+
+      if (requestId !== explanationRequestRef.current) return
+
+      if (result.quota) setQuota(result.quota)
+      setAiExplanation(result.explanation)
+      setAiNotice(result.notice || "")
+    } catch (error) {
+      if (requestId !== explanationRequestRef.current) return
+
+      setAiExplanation(baytObj.explanation || "")
+      setAiNotice(`تعذر الشرح الآلي: ${error.message}`)
+    } finally {
+      if (requestId === explanationRequestRef.current) {
+        setAiLoading(false)
+      }
+    }
+  }
+
   const handleWordClick = (event, rawToken) => {
     event.stopPropagation()
     const plain = cleanWord(rawToken)
@@ -158,12 +207,16 @@ export default function PoemDetail() {
       WORD_GLOSSARY[plain] ||
       WORD_GLOSSARY[stripped] ||
       `لفظة فصيحة («${plain}») في سياق البيت.`
+    explanationRequestRef.current += 1
+    setAiLoading(false)
     setSelectedWord({ word: plain, meaning })
     setSelectedBayt(null)
+    setAiExplanation("")
+    setAiNotice("")
   }
 
   const handleBaytClick = (bayt, index) => {
-    setSelectedBayt({
+    const nextBayt = {
       number: index + 1,
       sadr: bayt.sadr,
       ajuz: bayt.ajuz,
@@ -172,8 +225,10 @@ export default function PoemDetail() {
         poem.rhetoric?.summary ||
         `شرح هذا البيت من قصيدة «${poem.title}» للشاعر «${poet?.name || ""}».`,
       mood: bayt.mood || poem.rhetoric?.mood || "شعر فصيح",
-    })
+    }
+    setSelectedBayt(nextBayt)
     setSelectedWord(null)
+    runBaytExplanation(nextBayt)
   }
 
   const renderClickableHemistich = (text) => {
@@ -202,22 +257,31 @@ export default function PoemDetail() {
   }
 
   return (
-    <div data-testid="poem" className="mx-auto grid max-w-6xl gap-6 px-4 py-8 lg:grid-cols-[310px_1fr]">
-      <aside className="h-fit space-y-4">
-        <div className="flex flex-col items-center rounded-[28px] bg-olive p-5 text-center text-cream-light shadow-sm">
-          <button type="button" className="flex flex-col items-center gap-2" onClick={() => openPoet(poet.id)}>
-            <PoetMark name={poet.name} size={74} />
-            <span className="font-poetry text-2xl leading-tight">{poet.name}</span>
-            <span dir="ltr" className="text-[12px] text-cream/75">
-              @poet_{poet.id}
-            </span>
-            {poet.title && <span className="text-[13px] text-olive-light">{poet.title}</span>}
+    <div
+      data-testid="poem"
+      className="mx-auto grid max-w-6xl items-start gap-5 px-4 py-6 lg:grid-cols-[320px_1fr]"
+    >
+      <aside className="space-y-2.5 lg:sticky lg:top-4">
+        <div className="flex flex-col items-center rounded-[24px] bg-olive p-3 text-center text-cream-light shadow-sm">
+          <button
+            type="button"
+            className="flex items-center gap-2 text-start"
+            onClick={() => openPoet(poet.id)}
+          >
+            <PoetMark name={poet.name} size={42} />
+            <div>
+              <span className="block font-poetry text-lg leading-tight">{poet.name}</span>
+              <span dir="ltr" className="block text-[10.5px] text-cream/75">
+                @poet_{poet.id}
+              </span>
+              {poet.title && <span className="block text-[10.5px] text-olive-light">{poet.title}</span>}
+            </div>
           </button>
 
           <button
             type="button"
             onClick={() => setFollowed((f) => !f)}
-            className={`mt-3 w-full rounded-xl py-1.5 text-[13px] font-medium transition ${
+            className={`mt-2 w-full rounded-xl py-1 text-[11.5px] font-medium transition ${
               followed
                 ? "bg-cream-light text-olive"
                 : "bg-olive-dark/80 text-cream-light hover:bg-olive-dark"
@@ -226,31 +290,33 @@ export default function PoemDetail() {
             {followed ? "متابَع ✓" : "متابعة"}
           </button>
 
-          <div className="mt-3 grid w-full grid-cols-3 divide-x divide-x-reverse divide-olive/20 rounded-xl bg-cream-light px-1.5 py-1.5 text-olive">
+          <div className="mt-2 grid w-full grid-cols-3 divide-x divide-x-reverse divide-olive/20 rounded-xl bg-cream-light px-1 py-1 text-olive">
             <div>
-              <span className="block text-[12px] font-bold">322</span>
-              <span className="block text-[10px] text-sage-dark">قصيدة</span>
+              <span className="block text-[11px] font-bold">322</span>
+              <span className="block text-[9px] text-sage-dark">قصيدة</span>
             </div>
             <div>
-              <span className="block text-[12px] font-bold">64,870</span>
-              <span className="block text-[10px] text-sage-dark">متابع</span>
+              <span className="block text-[11px] font-bold">64,870</span>
+              <span className="block text-[9px] text-sage-dark">متابع</span>
             </div>
             <button
               type="button"
               onClick={() => openPoet(poet.id)}
               className="flex flex-col items-center justify-center hover:text-olive-dark"
             >
-              <span className="block text-[11px] font-bold">نبذة</span>
-              <span className="block text-[10px] text-sage-dark">الشاعر</span>
+              <span className="block text-[10px] font-bold">نبذة</span>
+              <span className="block text-[9px] text-sage-dark">الشاعر</span>
             </button>
           </div>
 
-          {poet.bio && <p className="mt-3.5 text-[14px] leading-6 text-cream/90">{poet.bio}</p>}
+          {poet.bio && (
+            <p className="mt-1.5 line-clamp-2 text-[11.5px] leading-4 text-cream/90">{poet.bio}</p>
+          )}
 
-          <div className="mt-4 flex w-full flex-wrap gap-2">
+          <div className="mt-2 flex w-full gap-1.5">
             <button
               type="button"
-              className="min-h-[40px] flex-1 rounded-full bg-cream-light px-4 text-[14px] font-medium text-olive transition hover:bg-cream-hover"
+              className="min-h-[32px] flex-1 rounded-full bg-cream-light px-2.5 text-[11.5px] font-medium text-olive transition hover:bg-cream-hover"
               onClick={() => toggleLike(poem.id)}
             >
               إعجاب · {formatCount(likesOf(poem))}
@@ -258,7 +324,7 @@ export default function PoemDetail() {
             <button
               type="button"
               data-primary="true"
-              className="min-h-[40px] flex-1 rounded-full border border-cream-light px-4 text-[14px] transition hover:bg-cream-light/15"
+              className="min-h-[32px] flex-1 rounded-full border border-cream-light px-2.5 text-[11.5px] transition hover:bg-cream-light/15"
               onClick={() => setModal({ type: "rhetoric", id: poem.id })}
             >
               التذوق البلاغي
@@ -266,13 +332,13 @@ export default function PoemDetail() {
           </div>
         </div>
 
-        <div className="rounded-[28px] bg-[#87866A]/85 p-4 text-cream-light shadow-sm">
-          <div className="mb-2 flex items-center justify-between text-[12px] text-cream/85">
+        <div className="rounded-[22px] bg-[#87866A]/85 px-3 py-2 text-cream-light shadow-sm">
+          <div className="mb-1 flex items-center justify-between text-[10.5px] text-cream/85">
             <span>الاستماع (يوتيوب)</span>
-            <span>اسحب يمين ويسار للقراء</span>
+            <span>{activeReciter.role}</span>
           </div>
 
-          <div className="mb-3 flex gap-2 overflow-x-auto pb-1">
+          <div className="flex items-center gap-1 overflow-x-auto pb-0.5">
             {RECITERS.map((rec, idx) => {
               const isActive = idx === reciterIndex
               return (
@@ -280,7 +346,7 @@ export default function PoemDetail() {
                   key={rec.id}
                   type="button"
                   onClick={() => setReciterIndex(idx)}
-                  className={`shrink-0 rounded-full px-3 py-1 text-[13px] transition ${
+                  className={`shrink-0 rounded-full px-2 py-0.5 text-[10.5px] transition ${
                     isActive
                       ? "bg-cream-light font-medium text-olive"
                       : "bg-[#4F4F35]/80 text-cream-light hover:bg-[#4F4F35]"
@@ -292,71 +358,82 @@ export default function PoemDetail() {
             })}
           </div>
 
-          <div className="rounded-2xl bg-[#4F4F35] p-3.5 text-cream-light">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <p className="font-poetry text-lg leading-tight">{activeReciter.name}</p>
-                <p className="text-[12px] text-cream/80">{activeReciter.role}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setPlayerOpen((p) => !p)}
-                className="rounded-full bg-cream-light px-3 py-1.5 text-[12px] font-medium text-olive transition hover:bg-cream-hover"
-              >
-                {playerOpen ? "إخفاء المشغّل" : "استماع هنا"}
-              </button>
-            </div>
-
-            {playerOpen && (
-              <div className="mt-3 overflow-hidden rounded-xl border border-cream-light/20 bg-black">
-                <iframe
-                  title={`إلقاء ${poem.title} - ${activeReciter.name}`}
-                  src={embedUrl}
-                  className="aspect-video w-full"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                />
-              </div>
-            )}
-
+          <div className="mt-1.5 flex items-center justify-between gap-2 rounded-xl bg-[#4F4F35] px-2.5 py-1">
+            <button
+              type="button"
+              onClick={() => setPlayerOpen((p) => !p)}
+              className="rounded-full bg-cream-light px-2.5 py-0.5 text-[10.5px] font-medium text-olive transition hover:bg-cream-hover"
+            >
+              {playerOpen ? "إخفاء" : "استماع هنا"}
+            </button>
             <a
               href={watchUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-2.5 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-olive-dark/70 px-3 py-1.5 text-[12px] text-cream-light transition hover:bg-olive-dark"
+              className="inline-flex items-center gap-1 text-[10.5px] text-cream/90 hover:underline"
             >
-              <span>فتح مقطع الإلقاء في يوتيوب</span>
+              <span>يوتيوب</span>
               <span aria-hidden="true">↗</span>
             </a>
           </div>
+
+          {playerOpen && (
+            <div className="mt-1.5 overflow-hidden rounded-xl border border-cream-light/20 bg-black">
+              <iframe
+                title={`إلقاء ${poem.title} - ${activeReciter.name}`}
+                src={embedUrl}
+                className="aspect-video w-full"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+              />
+            </div>
+          )}
         </div>
 
-        <div className="rounded-[28px] bg-[#87866A]/85 p-5 text-cream-light shadow-sm">
-          <h2 className="font-poetry text-2xl">المساعد الذكي</h2>
+        <div className="rounded-[22px] bg-[#87866A]/85 p-3 text-cream-light shadow-sm">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-poetry text-lg leading-none">المساعد الذكي</h2>
+            {(quota.lowWarning || quota.exhausted) && (
+              <span className="rounded-full bg-[#4F4F35] px-2 py-0.5 text-[10px] text-cream/95">
+                {quota.exhausted
+                  ? `0 / ${quota.limit}`
+                  : `متبقي ${quota.remaining} / ${quota.limit}`}
+              </span>
+            )}
+          </div>
 
           {selectedWord ? (
-            <div className="mt-2.5 rounded-2xl bg-[#4F4F35] p-3.5 text-start">
-              <p className="font-poetry text-xl">معنى «{selectedWord.word}»</p>
-              <p className="mt-1 text-[14px] leading-7 text-cream/95">{selectedWord.meaning}</p>
+            <div className="mt-1.5 rounded-2xl bg-[#4F4F35] p-2.5 text-start">
+              <p className="font-poetry text-base">معنى «{selectedWord.word}»</p>
+              <p className="mt-1 max-h-36 overflow-y-auto text-[12.5px] leading-5 text-cream/95">
+                {selectedWord.meaning}
+              </p>
             </div>
           ) : selectedBayt ? (
-            <div className="mt-2.5 rounded-2xl bg-[#4F4F35] p-3.5 text-start">
-              <div className="mb-1.5 flex items-center justify-between text-[12px] text-cream/80">
+            <div className="mt-1.5 rounded-2xl bg-[#4F4F35] p-2.5 text-start">
+              <div className="mb-1 flex items-center justify-between gap-2 text-[10.5px] text-cream/80">
                 <span>شرح البيت #{selectedBayt.number}</span>
                 <span>الجو: {selectedBayt.mood}</span>
               </div>
-              <p className="text-[14px] leading-7 text-cream/95">{selectedBayt.explanation}</p>
+              <p className="max-h-40 overflow-y-auto pe-0.5 text-[12.5px] leading-5 text-cream/95">
+                {aiLoading
+                  ? "جارٍ شرح البيت بالذكاء الاصطناعي..."
+                  : aiExplanation || selectedBayt.explanation}
+              </p>
+              {aiNotice && (
+                <p className="mt-1.5 text-[10px] leading-4 text-cream/75">{aiNotice}</p>
+              )}
             </div>
           ) : (
-            <p className="mt-2 rounded-2xl bg-[#4F4F35]/60 px-3.5 py-4 text-center text-[14px] leading-6 text-cream/90">
-              انقر على مطلع البيت ليظهر شرحه هنا
+            <p className="mt-1.5 rounded-2xl bg-[#4F4F35]/60 px-2.5 py-2 text-center text-[12px] leading-5 text-cream/90">
+              انقر على أي بيت ليظهر شرحه تلقائياً هنا
             </p>
           )}
         </div>
 
-        <div className="rounded-[28px] bg-[#87866A]/85 p-5 text-cream-light shadow-sm">
-          <h2 className="font-poetry text-2xl">مناسبة القصيدة</h2>
-          <p className="mt-2 rounded-2xl bg-[#4F4F35]/60 px-3.5 py-3.5 text-[14px] leading-7 text-cream/95">
+        <div className="rounded-[22px] bg-[#87866A]/85 p-3 text-cream-light shadow-sm">
+          <h2 className="font-poetry text-lg leading-none">مناسبة القصيدة</h2>
+          <p className="mt-1.5 line-clamp-2 rounded-2xl bg-[#4F4F35]/60 px-2.5 py-1.5 text-[11.5px] leading-4 text-cream/95">
             {occasionText}
           </p>
         </div>
