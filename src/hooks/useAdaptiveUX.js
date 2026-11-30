@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 
-const DWELL_MS = 12000
+const DWELL_MS = 30000
+const DWELL_SECONDS_LABEL = Math.round(DWELL_MS / 1000)
 
 const FIELD_LABELS = {
   search: "شريط البحث",
+  signup: "إنشاء الحساب",
+  login: "تسجيل الدخول",
+  "poem-title": "عنوان القصيدة",
   editor: "محرر القصيدة",
 }
 
@@ -48,16 +52,16 @@ export function useAdaptiveUX() {
   const applyAdaptations = useCallback((kind, duration) => {
     const errors = errorRef.current
     const hesitations = hesitationRef.current
-    const highHesitation = hesitations >= 2 || duration >= 24000
+    const highHesitation = hesitations >= 3 || duration >= 60000
     const notes = []
 
-    if ((hesitations >= 1 || errors >= 2) && !simplifiedRef.current) {
+    if ((hesitations >= 2 || errors >= 3) && !simplifiedRef.current) {
       simplifiedRef.current = true
       setSimplified(true)
       notes.push("تبسيط الواجهة")
     }
 
-    if ((errors >= 3 || highHesitation) && !contrastRef.current) {
+    if ((errors >= 5 || highHesitation) && !contrastRef.current) {
       contrastRef.current = true
       setHighContrast(true)
       notes.push("التباين العالي")
@@ -74,7 +78,7 @@ export function useAdaptiveUX() {
         tone: "simplify",
         title: "تكيّف الواجهة حسب سلوكك",
         text: kind === "hesitation"
-          ? "توقفت عن الكتابة أكثر من ١٢ ثانية. أخفينا البطاقات الزخرفية وأبرزنا الحقل الأساسي بحلقة تركيز واضحة."
+          ? `توقفت عن الكتابة أكثر من ${DWELL_SECONDS_LABEL} ثانية. أخفينا البطاقات الزخرفية وأبرزنا الحقل الأساسي بحلقة تركيز واضحة.`
           : "تكررت المحاولات غير الناجحة. بسّطنا الخيارات الثانوية وأبرزنا الإجراء الأساسي.",
       })
     }
@@ -155,7 +159,7 @@ export function useAdaptiveUX() {
         field: session.field,
         dwellDuration: duration,
         adaptation,
-        detail: "تركيز على الحقل دون كتابة لأكثر من 12 ثانية",
+        detail: `تركيز على الحقل دون كتابة لأكثر من ${DWELL_SECONDS_LABEL} ثانية`,
       })
       session.lastType = Date.now()
       setDwellSeconds(0)

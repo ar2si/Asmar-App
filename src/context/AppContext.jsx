@@ -12,6 +12,16 @@ const AppContext = createContext(null)
 
 export function AppProvider({ children }) {
   const adaptive = useAdaptiveUX()
+  const {
+    reportError,
+    simplified,
+    highContrast,
+    notice,
+    dismissNotice,
+    log,
+    activeField,
+    dwellSeconds,
+  } = adaptive
   const [view, setView] = useState({ name: "landing" })
   const [user, setUser] = useState(null)
   const [modal, setModal] = useState(null)
@@ -20,8 +30,15 @@ export function AppProvider({ children }) {
   const [draft, setDraft] = useState({ title: "", body: "", editingId: null })
   const [flash, setFlash] = useState("")
   const [query, setQuery] = useState("")
+  const [leaveTarget, setLeaveTarget] = useState(null)
 
-  const go = (name, extra = {}) => {
+  const go = (name, extra = {}, force = false) => {
+    const hasUnsaved = Boolean(draft.title.trim() || draft.body.trim())
+    if (!force && view.name === "write" && name !== "write" && hasUnsaved) {
+      setLeaveTarget({ name, extra })
+      return
+    }
+    setLeaveTarget(null)
     setFlash("")
     setView({ name, ...extra })
   }
@@ -36,41 +53,68 @@ export function AppProvider({ children }) {
     const next = raw.trim()
     setQuery(next)
     if (!next) {
-      adaptive.reportError({
-        type: "empty-search",
+      reportError({
+        type: "empty_search",
         field: "search",
-        detail: "بحث فارغ من غير عبارة",
+        detail: "محاولة بحث بنص فارغ",
       })
-      go("empty", { query: "" })
+      go("empty", { query: "", attempt: Date.now() })
       return
     }
     const hits = searchLibrary(next)
     if (hits.poems.length === 0 && hits.poets.length === 0) {
-      adaptive.reportError({
-        type: "zero-results",
+      reportError({
+        type: "empty_search",
         field: "search",
-        detail: `لا نتائج للبحث: ${next}`,
+        detail: `لا توجد نتائج للبحث عن «${next}»`,
       })
-      go("empty", { query: next })
+      go("empty", { query: next, attempt: Date.now() })
       return
     }
     go("results", { query: next, hits })
   }
 
-  const submitAuth = (form) => {
-    const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())
-    const passwordOk = form.password.trim().length >= 6 && form.password.trim() !== "خطأ"
-    const confirmOk = form.password === form.confirm
-    if (!emailOk || !passwordOk || !confirmOk || !form.name.trim()) {
-      adaptive.reportError({
+  const submitAuth = (form, mode = "signup") => {
+    const email = (form.email || "").trim()
+    const password = (form.password || "").trim()
+    const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+    const passwordOk = password.length >= 6 && password !== "خطأ"
+
+    if (mode === "login") {
+      if (!emailOk || !passwordOk) {
+        reportError({
+          type: "invalid-auth",
+          field: "login",
+          detail: "فشل تسجيل الدخول: تحقق من البريد الإلكتروني وكلمة المرور",
+        })
+        setModal({ type: "auth-error" })
+        return false
+      }
+      setUser((prev) => ({
+        name: prev?.name || email.split("@")[0] || "أديب أسمار",
+        email,
+        level: prev?.level || "متذوق أدبي",
+      }))
+      go("profile")
+      return true
+    }
+
+    const name = (form.name || "").trim()
+    const confirmOk = form.confirm === undefined ? true : form.password === form.confirm
+    const levelOk = Boolean(form.level)
+    const agreedOk = form.agreed !== false
+
+    if (!name || !emailOk || !passwordOk || !confirmOk || !levelOk || !agreedOk) {
+      reportError({
         type: "invalid-auth",
         field: "signup",
-        detail: "فشل إنشاء الحساب: بريد أو كلمة مرور غير صالحة",
+        detail: "فشل إنشاء الحساب: تأكد من الحقول، المستوى، والموافقة على الشروط",
       })
       setModal({ type: "auth-error" })
       return false
     }
-    setUser({ name: form.name.trim(), email: form.email.trim() })
+
+    setUser({ name, email, level: form.level })
     go("profile")
     return true
   }
@@ -116,13 +160,13 @@ export function AppProvider({ children }) {
     const title = draft.title.trim()
     const body = draft.body.trim()
     if (!title || !body) {
-      adaptive.reportError({
+      reportError({
         type: "invalid-draft",
         field: "editor",
         detail: "تعذّر الحفظ لأن العنوان أو النص فارغ",
       })
       setFlash("أضف عنواناً ونصاً قبل الحفظ.")
-      return
+      return false
     }
     const poem = {
       id: draft.editingId || `user-${Date.now()}`,
@@ -138,7 +182,8 @@ export function AppProvider({ children }) {
     })
     setDraft({ title: "", body: "", editingId: null })
     setFlash(status === "public" ? "نُشرت القصيدة في المنشورات العامة." : "حُفظت القصيدة في المسودات.")
-    go("profile")
+    go("profile", {}, true)
+    return true
   }
 
   const editUserPoem = (poem) => {
@@ -154,6 +199,14 @@ export function AppProvider({ children }) {
   const value = useMemo(
     () => ({
       ...adaptive,
+      reportError,
+      simplified,
+      highContrast,
+      notice,
+      dismissNotice,
+      log,
+      activeField,
+      dwellSeconds,
       view,
       go,
       user,
@@ -178,12 +231,22 @@ export function AppProvider({ children }) {
       toggleLike,
       draft,
       setDraft,
+      leaveTarget,
+      setLeaveTarget,
       formatCount,
       featured: featuredPoem(),
       libraryPoem: poemById,
     }),
     [
       adaptive,
+      reportError,
+      simplified,
+      highContrast,
+      notice,
+      dismissNotice,
+      log,
+      activeField,
+      dwellSeconds,
       view,
       user,
       modal,
@@ -191,6 +254,7 @@ export function AppProvider({ children }) {
       flash,
       query,
       draft,
+      leaveTarget,
       likes,
     ],
   )

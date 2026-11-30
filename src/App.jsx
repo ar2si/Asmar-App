@@ -31,8 +31,7 @@ function Shell() {
   }, [view])
 
   let page = <Landing />
-  if (view.name === "empty") page = <Landing empty />
-  else if (view.name === "results") page = <SearchResults />
+  if (view.name === "empty" || view.name === "results") page = <SearchResults />
   else if (view.name === "era") page = <EraView />
   else if (view.name === "genre") page = <GenreView />
   else if (view.name === "poet") page = <PoetProfile />
@@ -44,10 +43,10 @@ function Shell() {
   const bare = view.name === "signup" || view.name === "write"
 
   return (
-    <div className="min-h-screen bg-cream font-ui text-olive-dark">
+    <div className="flex min-h-screen flex-col bg-cream font-ui text-olive-dark">
       <Navbar />
       <NoticeBanner />
-      <main>{page}</main>
+      <main className="flex-1">{page}</main>
       {!bare && <Footer />}
       <SystemModals />
       <FrictionDrawer />
