@@ -515,7 +515,7 @@ export function Navbar() {
   const items = [
     { name: "landing", label: "الرئيسية" },
     { name: "era", label: "العصور", extra: { id: "andalusi" } },
-    { name: "genre", label: "الأغراض", extra: { id: "madh" } },
+   { name: "genre", label: "الأغراض الشعرية", extra: { id: "madh" } },
     { name: "write", label: "اكتب قصيدتك" },
     { name: "profile", label: "مجلسي" },
   ]

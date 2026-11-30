@@ -20,50 +20,121 @@ const QUICK_SEARCH_SUGGESTIONS = [
   { label: "رثاء", query: "رثاء" },
 ]
 
+
 export function EraView() {
   const { view, openEra, openPoet, openPoem } = useApp()
   const era = eraById(view.id) || eraById("andalusi")
   const people = poetsByEra(era.id)
 
   return (
-    <div data-testid="era" className="mx-auto max-w-5xl px-4 py-8">
-      <p className="text-[15px] text-sage-dark">مسار العصور</p>
-      <h1 className="font-poetry text-4xl text-olive md:text-5xl">{era.name}</h1>
-      <p className="mt-2 max-w-2xl text-[16px]">{era.blurb}</p>
-      <div className="mt-5 flex flex-wrap gap-2">
+    <div
+      data-testid="era"
+      className="mx-auto max-w-6xl px-4 py-10 md:px-6"
+    >
+      {/* عنوان الصفحة */}
+      <header className="mb-8 text-right">
+        <p className="text-base font-medium text-sage-dark">
+          مسار العصور
+        </p>
+
+        <h1 className="mt-2 font-poetry text-4xl leading-relaxed text-olive md:text-5xl">
+          {era.name}
+        </h1>
+
+        <p className="mt-2 max-w-2xl text-base leading-8 text-olive-dark">
+          {era.blurb}
+        </p>
+      </header>
+
+      {/* قائمة العصور */}
+      <nav
+        aria-label="العصور الأدبية"
+        className="mb-10 flex flex-wrap justify-start gap-3"
+      >
         {eras.map((item) => (
-          <Chip key={item.id} active={item.id === era.id} onClick={() => openEra(item.id)}>
+          <Chip
+            key={item.id}
+            active={item.id === era.id}
+            onClick={() => openEra(item.id)}
+          >
             {item.name}
           </Chip>
         ))}
-      </div>
-      <ul className="mt-8 space-y-4">
+      </nav>
+
+      {/* بطاقات الشعراء */}
+      <ul className="grid grid-cols-1 gap-5">
         {people.map((poet, index) => {
           const sample = poemsByPoet(poet.id)[0]
+
           return (
-            <li key={poet.id} className="rounded-3xl border border-cream-dark bg-cream-light p-4">
-              <div className="flex flex-wrap items-center gap-4">
-                <button type="button" onClick={() => openPoet(poet.id)} className="inline-flex items-center gap-3">
-                  <PoetMark name={poet.name} tone={index} />
-                  <span className="text-start">
-                    <span className="block font-poetry text-2xl">{poet.name}</span>
-                    <span className="block text-[15px] text-sage-dark">{poet.title} · {poet.years}</span>
+            <li
+              key={poet.id}
+              className="rounded-[28px] border border-cream-dark bg-cream-light p-6 shadow-sm transition duration-200 hover:shadow-md md:p-7"
+            >
+              {/* بيانات الشاعر */}
+              <button
+                type="button"
+                onClick={() => openPoet(poet.id)}
+                className="flex w-full flex-wrap items-center gap-4 text-right"
+              >
+                <PoetMark name={poet.name} tone={index} />
+
+                <span className="min-w-0 flex-1 text-right">
+                  <span className="block font-poetry text-2xl leading-relaxed text-olive-dark md:text-3xl">
+                    {poet.name}
                   </span>
-                </button>
-              </div>
-              <p className="mt-3 text-[16px] leading-8">{poet.bio}</p>
+
+                  <span className="mt-1 block text-sm leading-7 text-sage-dark md:text-base">
+                    {poet.title}
+                    {poet.years ? ` · ${poet.years}` : ""}
+                  </span>
+                </span>
+              </button>
+
+              {/* نبذة الشاعر */}
+              <p className="mt-5 text-base leading-9 text-olive-dark md:text-lg">
+                {poet.bio}
+              </p>
+
+              {/* القصيدة */}
               {sample && (
-                <button type="button" className="mt-3 text-start font-poetry text-xl text-olive" onClick={() => openPoem(sample.id)}>
-                  {sample.title}
-                </button>
+                <div className="mt-5 border-t border-cream-dark pt-4">
+                  <p className="mb-2 text-sm text-sage-dark">
+                    من قصائده
+                  </p>
+
+                  <button
+                    type="button"
+                    className="w-full text-right font-poetry text-xl leading-relaxed text-olive hover:underline md:text-2xl"
+                    onClick={() => openPoem(sample.id)}
+                  >
+                    {sample.title}
+                  </button>
+                </div>
               )}
             </li>
           )
         })}
       </ul>
+
+      {/* حالة عدم وجود شعراء */}
+      {people.length === 0 && (
+        <div className="rounded-[28px] border border-cream-dark bg-cream-light px-6 py-12 text-center shadow-sm">
+          <p className="font-poetry text-2xl text-olive">
+            لا يوجد شعراء مضافون لهذا العصر حاليًا
+          </p>
+
+          <p className="mt-3 text-base leading-8 text-sage-dark">
+            ستتم إضافة الشعراء والقصائد لهذا العصر قريبًا.
+          </p>
+        </div>
+      )}
     </div>
   )
 }
+
+
 
 export function GenreView() {
   const { view, openGenre, openPoem, openPoet } = useApp()
@@ -71,33 +142,96 @@ export function GenreView() {
   const list = poemsByGenre(genre.id)
 
   return (
-    <div data-testid="genre" className="mx-auto max-w-5xl px-4 py-8">
-      <p className="text-[15px] text-sage-dark">مسار الأغراض</p>
-      <h1 className="font-poetry text-4xl text-olive md:text-5xl">{genre.label}</h1>
-      <p className="mt-2 text-[16px]">{genre.hint}</p>
-      <div className="mt-5 flex flex-wrap gap-2">
+    <div
+      data-testid="genre"
+      className="mx-auto max-w-6xl px-4 py-10 md:px-6"
+    >
+      {/* عنوان الصفحة */}
+      <header className="mb-8 text-right">
+        <p className="text-base font-medium text-sage-dark">
+          مسار الأغراض الشعرية
+        </p>
+
+        <h1 className="mt-2 font-poetry text-4xl leading-relaxed text-olive md:text-5xl">
+          {genre.label}
+        </h1>
+
+        <p className="mt-2 text-base leading-8 text-olive-dark">
+          {genre.hint}
+        </p>
+      </header>
+
+      {/* أزرار الأغراض */}
+      <nav
+        aria-label="الأغراض الشعرية"
+        className="mb-10 flex flex-wrap justify-start gap-3"
+      >
         {genres.map((item) => (
-          <Chip key={item.id} active={item.id === genre.id} onClick={() => openGenre(item.id)}>
+          <Chip
+            key={item.id}
+            active={item.id === genre.id}
+            onClick={() => openGenre(item.id)}
+          >
             {item.name}
           </Chip>
         ))}
-      </div>
-      <ul className="mt-8 grid gap-4 md:grid-cols-2">
+      </nav>
+
+      {/* بطاقات القصائد */}
+      <ul className="grid grid-cols-1 gap-5 md:grid-cols-2">
         {list.map((poem) => {
           const poet = poetById(poem.poetId)
+
           return (
-            <li key={poem.id} className="rounded-3xl border border-cream-dark bg-cream-light p-5">
-              <button type="button" className="text-start" onClick={() => openPoem(poem.id)}>
-                <span className="block font-poetry text-2xl leading-relaxed">{poem.title}</span>
-                <span className="mt-2 block font-poetry text-lg text-sage-dark">{poem.bayts[0].sadr}</span>
+            <li
+              key={poem.id}
+              className="flex min-h-[190px] flex-col justify-between rounded-[28px] border border-cream-dark bg-cream-light p-6 shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-md"
+            >
+              <button
+                type="button"
+                className="w-full text-right"
+                onClick={() => openPoem(poem.id)}
+              >
+                <span className="block font-poetry text-2xl leading-relaxed text-olive-dark">
+                  {poem.title}
+                </span>
+
+                <span className="mt-3 block font-poetry text-lg leading-loose text-sage-dark">
+                  {poem.bayts?.[0]?.sadr || " "}
+                </span>
               </button>
-              <button type="button" className="mt-3 text-[15px] text-olive underline-offset-4 hover:underline" onClick={() => openPoet(poet.id)}>
-                {poet.name}
-              </button>
+
+              {poet && (
+                <div className="mt-5 flex items-center justify-between border-t border-cream-dark pt-4">
+                  <span className="text-sm text-sage-dark">
+                    الشاعر
+                  </span>
+
+                  <button
+                    type="button"
+                    className="font-medium text-olive hover:underline"
+                    onClick={() => openPoet(poet.id)}
+                  >
+                    {poet.name}
+                  </button>
+                </div>
+              )}
             </li>
           )
         })}
       </ul>
+
+      {/* حالة عدم وجود قصائد */}
+      {list.length === 0 && (
+        <div className="rounded-3xl border border-cream-dark bg-cream-light px-6 py-12 text-center">
+          <p className="font-poetry text-2xl text-olive">
+            لا توجد قصائد لهذا الغرض حاليًا
+          </p>
+          <p className="mt-3 text-base text-sage-dark">
+            اختاري غرضًا شعريًا آخر لاستكشاف القصائد.
+          </p>
+        </div>
+      )}
     </div>
   )
 }
