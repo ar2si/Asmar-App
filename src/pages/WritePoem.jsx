@@ -30,6 +30,7 @@ export default function WritePoem() {
   const bodyRef = useRef(null)
   const titleRef = useRef(null)
   const analysisCacheRef = useRef(new Map())
+  const analysisRequestRef = useRef(0)
 
   const [quota, setQuota] = useState(() => getAIQuotaStatus())
   const [note, setNote] = useState("حدّدي كلمة لتوجيه القافية بالذكاء الاصطناعي، أو اطلبي تحسين النص / تشكيله.")
@@ -60,12 +61,23 @@ export default function WritePoem() {
   const activeWords = aiWords || wordBank
 
   useEffect(() => {
+    const requestId = ++analysisRequestRef.current
+    let cancelled = false
+
     const focus = selectedWord.trim()
     const fullText = `${draft.title} ${draft.body}`.trim()
-    if (!focus || !fullText) return
+
+    if (!focus || !fullText) {
+      setAiLetter(null)
+      setAiRhymes(null)
+      setAiWords(null)
+      setThemeLabel("")
+      return
+    }
 
     const cacheKey = `${focus}::${fullText}`
     const cached = analysisCacheRef.current.get(cacheKey)
+
     if (cached) {
       setAiLetter(cached.letter)
       setAiRhymes(cached.rhymes)
@@ -77,26 +89,43 @@ export default function WritePoem() {
 
     const timer = setTimeout(async () => {
       setAnalyzing(true)
-      const result = await analyzeFullPoem(draft.title, draft.body, focus)
-      if (result.quota) setQuota(result.quota)
-      if (result.source === "ai") {
-        analysisCacheRef.current.set(cacheKey, result)
-        setAiLetter(result.letter)
-        setAiRhymes(result.rhymes)
-        setAiWords(result.words)
-        setThemeLabel(result.theme || "")
+
+      try {
+        const result = await analyzeFullPoem(draft.title, draft.body, focus)
+
+        if (cancelled || requestId !== analysisRequestRef.current) return
+
+        if (result.quota) setQuota(result.quota)
+
+        if (result.source === "ai") {
+          analysisCacheRef.current.set(cacheKey, result)
+          setAiLetter(result.letter)
+          setAiRhymes(result.rhymes)
+          setAiWords(result.words)
+          setThemeLabel(result.theme || "")
+        } else {
+          setAiLetter(null)
+          setAiRhymes(null)
+          setAiWords(null)
+          setThemeLabel("")
+        }
+
         setNote(result.note)
-      } else {
-        setNote(
-          result.note.includes("429")
-            ? "تم الوصول لحد طلبات Gemini المؤقت (429)؛ القوافي للكلمة المحددة تعمل بالمعجم المحلي."
-            : result.note,
-        )
+      } catch (error) {
+        if (!cancelled && requestId === analysisRequestRef.current) {
+          setNote(`تعذر تحليل السياق: ${error.message}`)
+        }
+      } finally {
+        if (!cancelled && requestId === analysisRequestRef.current) {
+          setAnalyzing(false)
+        }
       }
-      setAnalyzing(false)
     }, 600)
 
-    return () => clearTimeout(timer)
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
   }, [selectedWord, draft.title, draft.body])
 
   const updateSelectionFromTextarea = (el) => {
@@ -116,22 +145,23 @@ export default function WritePoem() {
   }
 
   const commitDraft = (updater, announcement = "") => {
-    setDraft((prev) => {
-      const next = typeof updater === "function" ? updater(prev) : { ...prev, ...updater }
-      if (next.title !== prev.title || next.body !== prev.body) {
-        setHistory((h) => [...h.slice(-29), { title: prev.title, body: prev.body }])
-        setFuture([])
-        if (publishedNotice) setPublishedNotice("")
-        if (next.title.trim() && fieldErrors.title) {
-          setFieldErrors((f) => ({ ...f, title: false }))
-        }
-        if (next.body.trim() && fieldErrors.body) {
-          setFieldErrors((f) => ({ ...f, body: false }))
-        }
-        if (errorMsg) setErrorMsg("")
+    const nextDraft =
+      typeof updater === "function" ? updater(draft) : { ...draft, ...updater }
+
+    if (nextDraft.title !== draft.title || nextDraft.body !== draft.body) {
+      setHistory((h) => [...h.slice(-29), { title: draft.title, body: draft.body }])
+      setFuture([])
+      if (publishedNotice) setPublishedNotice("")
+      if (nextDraft.title.trim() && fieldErrors.title) {
+        setFieldErrors((f) => ({ ...f, title: false }))
       }
-      return next
-    })
+      if (nextDraft.body.trim() && fieldErrors.body) {
+        setFieldErrors((f) => ({ ...f, body: false }))
+      }
+      if (errorMsg) setErrorMsg("")
+      setDraft(nextDraft)
+    }
+
     if (announcement) setStatusMsg(announcement)
   }
 
@@ -304,11 +334,7 @@ export default function WritePoem() {
         setNote(result.note)
         setStatusMsg("تم تحديث الكلمات والقوافي حسب سياق القصيدة.")
       } else {
-        setNote(
-          result.note.includes("429")
-            ? "تم تجاوز حد طلبات Gemini المؤقت (429)؛ القوافي والكلمات تعمل بالمعجم المحلي فوراً."
-            : result.note,
-        )
+        setNote(result.note)
         setStatusMsg("تم الاعتماد على المعجم المحلي.")
       }
     } finally {
@@ -334,7 +360,7 @@ export default function WritePoem() {
           "تم تشكيل النص؛ يمكنكِ اختيار بديل تشكيل أو التراجع.",
         )
       } else {
-        setStatusMsg("لم يتغير النص (قد يكون بسبب حد الطلبات المؤقت 429).")
+        setStatusMsg("لم يتغير النص.")
       }
       setDiacriticOptions(res.options || [])
       setNote(res.note)
