@@ -33,7 +33,9 @@ export default function WritePoem() {
   const analysisRequestRef = useRef(0)
 
   const [quota, setQuota] = useState(() => getAIQuotaStatus())
-  const [note, setNote] = useState("حدّدي كلمة لتوجيه القافية بالذكاء الاصطناعي، أو اطلبي تحسين النص / تشكيله.")
+  const [note, setNote] = useState(
+    "حدّدي كلمة لتوجيه القافية بالذكاء الاصطناعي، أو اطلبي تحسين النص / تشكيله.",
+  )
   const [themeLabel, setThemeLabel] = useState("")
   const [selectedWord, setSelectedWord] = useState("")
   const [selectionRange, setSelectionRange] = useState(null)
@@ -284,7 +286,9 @@ export default function WritePoem() {
         }
         if (!cleanCurrent) return text
         const tokens = text.split(/(\s+)/)
-        const idx = tokens.findIndex((tok) => stripDiacritics(tok) === cleanCurrent)
+        const idx = tokens.findIndex(
+          (tok) => stripDiacritics(tok) === cleanCurrent,
+        )
         if (idx !== -1) {
           tokens[idx] = chosenForm
           return tokens.join("")
@@ -515,7 +519,10 @@ export default function WritePoem() {
             </p>
             <div className="mt-2 flex flex-wrap gap-3">
               {diacriticOptions.map((opt, idx) => (
-                <div key={`${opt.base || opt.current}-${idx}`} className="flex flex-wrap items-center gap-1.5">
+                <div
+                  key={`${opt.base || opt.current}-${idx}`}
+                  className="flex flex-wrap items-center gap-1.5"
+                >
                   <span className="text-[13px] text-sage-dark">{opt.current}:</span>
                   {opt.choices.map((choice) => (
                     <button
@@ -533,11 +540,23 @@ export default function WritePoem() {
           </div>
         )}
 
-        <div role="alert" aria-live="assertive" aria-atomic="true" className="mt-2 min-h-[20px]">
-          {errorMsg && <p className="text-[14px] font-medium text-[#991B1B]">{errorMsg}</p>}
+        <div
+          role="alert"
+          aria-live="assertive"
+          aria-atomic="true"
+          className="mt-2 min-h-[20px]"
+        >
+          {errorMsg && (
+            <p className="text-[14px] font-medium text-[#991B1B]">{errorMsg}</p>
+          )}
         </div>
 
-        <div role="status" aria-live="polite" aria-atomic="true" className="mt-1 min-h-[22px]">
+        <div
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+          className="mt-1 min-h-[22px]"
+        >
           {(statusMsg || flash) && (
             <p className="text-[15px] text-olive-dark">{statusMsg || flash}</p>
           )}
@@ -585,7 +604,10 @@ export default function WritePoem() {
           >
             {quota.exhausted ? (
               <span>
-                <strong>انتهت الحصة اليومية للذكاء الاصطناعي (0 / {quota.limit}).</strong> يعمل المساعد الآن بالمعجم المحلي.
+                <strong>
+                  انتهت الحصة اليومية للذكاء الاصطناعي (0 / {quota.limit}).
+                </strong>{" "}
+                يعمل المساعد الآن بالمعجم المحلي.
               </span>
             ) : (
               <span>
@@ -609,13 +631,18 @@ export default function WritePoem() {
           </p>
         )}
 
-        <p role="status" aria-live="polite" className="mt-2 text-[15px] leading-7 text-sage-dark">
+        <p
+          role="status"
+          aria-live="polite"
+          className="mt-2 text-[15px] leading-7 text-sage-dark"
+        >
           {note}
         </p>
 
         <section className="mt-5" aria-label="القوافي المقترحة">
           <h3 className="text-[16px] font-medium">
-            قوافي مقترحة {selectedWord ? `على «${selectedWord}»` : `على «${activeLetter}»`}
+            قوافي مقترحة{" "}
+            {selectedWord ? `على «${selectedWord}»` : `على «${activeLetter}»`}
           </h3>
           <div className="mt-2 flex flex-wrap gap-2">
             {activeRhymes.map((rhyme) => (
@@ -694,23 +721,42 @@ export default function WritePoem() {
             className="w-full max-w-md rounded-3xl border border-cream-dark bg-cream-light p-6 text-olive shadow-xl"
             onClick={(event) => event.stopPropagation()}
           >
-            <h2 id="leave-editor-title" className="font-poetry text-2xl text-olive-dark">
+            <h2
+              id="leave-editor-title"
+              className="font-poetry text-2xl text-olive-dark"
+            >
               قبل مغادرة المحرر
             </h2>
             <p id="leave-editor-desc" className="mt-2 text-[15px] leading-7">
               لديك كتابات غير محفوظة. ماذا تريد أن تفعل بالقصيدة؟
             </p>
             <div className="mt-5 grid gap-2.5 sm:grid-cols-2">
-              <Button variant="outline" onClick={handleLeaveSaveDraft} aria-label="حفظ القصيدة في المسودة ثم المغادرة">
+              <Button
+                variant="outline"
+                onClick={handleLeaveSaveDraft}
+                aria-label="حفظ القصيدة في المسودة ثم المغادرة"
+              >
                 حفظ في المسودة
               </Button>
-              <Button variant="solid" onClick={handleLeavePublish} aria-label="نشر القصيدة ثم المغادرة">
+              <Button
+                variant="solid"
+                onClick={handleLeavePublish}
+                aria-label="نشر القصيدة ثم المغادرة"
+              >
                 نشر القصيدة
               </Button>
-              <Button variant="danger" onClick={handleLeaveDiscard} aria-label="التخلي عن النص والغلق بدون حفظ">
+              <Button
+                variant="danger"
+                onClick={handleLeaveDiscard}
+                aria-label="التخلي عن النص والغلق بدون حفظ"
+              >
                 التخلي عن النص
               </Button>
-              <Button variant="light" onClick={handleLeaveCancel} aria-label="إلغاء المغادرة والبقاء في المحرر">
+              <Button
+                variant="light"
+                onClick={handleLeaveCancel}
+                aria-label="إلغاء المغادرة والبقاء في المحرر"
+              >
                 إلغاء
               </Button>
             </div>

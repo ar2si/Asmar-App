@@ -103,6 +103,47 @@ function parseJsonLoose(rawText = "") {
   }
 }
 
+function unwrapPayload(parsed) {
+  if (!parsed || typeof parsed !== "object") return null
+  if (Array.isArray(parsed)) {
+    return parsed.find((item) => item && typeof item === "object") || null
+  }
+  const nestedKeys = ["data", "result", "analysis", "response", "poem"]
+  for (const key of nestedKeys) {
+    if (
+      parsed[key] &&
+      typeof parsed[key] === "object" &&
+      !Array.isArray(parsed[key])
+    ) {
+      return { ...parsed, ...parsed[key] }
+    }
+  }
+  return parsed
+}
+
+function normalizeStringList(value) {
+  if (Array.isArray(value)) {
+    return value
+      .map((item) => {
+        if (typeof item === "string") return item.trim()
+        if (item && typeof item === "object") {
+          return String(item.word || item.text || item.value || "").trim()
+        }
+        return ""
+      })
+      .filter(Boolean)
+  }
+
+  if (typeof value === "string") {
+    return value
+      .split(/[،,\n|/]+/)
+      .map((item) => item.trim())
+      .filter(Boolean)
+  }
+
+  return []
+}
+
 function createApiError(status, message, detail = "") {
   const error = new Error(message)
   error.status = status
@@ -110,8 +151,18 @@ function createApiError(status, message, detail = "") {
   return error
 }
 
-async function callModel(modelName, prompt, { expectJson = true } = {}) {
+async function callModel(
+  modelName,
+  prompt,
+  { expectJson = true, responseSchema = null } = {},
+) {
   const cleanModel = modelName.replace(/^models\//, "")
+
+  const generationConfig = {
+    temperature: 0.6,
+    ...(expectJson ? { responseMimeType: "application/json" } : {}),
+    ...(expectJson && responseSchema ? { responseSchema } : {}),
+  }
 
   const response = await fetch(
     `${BASE_URL}/models/${cleanModel}:generateContent`,
@@ -127,10 +178,7 @@ async function callModel(modelName, prompt, { expectJson = true } = {}) {
             parts: [{ text: prompt }],
           },
         ],
-        generationConfig: {
-          temperature: 0.6,
-          ...(expectJson ? { responseMimeType: "application/json" } : {}),
-        },
+        generationConfig,
       }),
     },
   )
@@ -165,11 +213,10 @@ async function callModel(modelName, prompt, { expectJson = true } = {}) {
     throw createApiError("empty", "وصل رد فارغ من النموذج.")
   }
 
-  // لا نسجل الاستخدام قبل التأكد من صلاحية الرد.
   let parsed = null
 
   if (expectJson) {
-    parsed = parseJsonLoose(rawText)
+    parsed = unwrapPayload(parseJsonLoose(rawText))
 
     if (!parsed || typeof parsed !== "object") {
       throw createApiError(
@@ -237,13 +284,10 @@ async function askGemini(prompt, options = {}) {
       return result
     } catch (error) {
       lastError = error
-
-      // الانتقال للموديل التالي فقط إذا كان الاسم غير متاح.
       if (error.status !== 404) throw error
     }
   }
 
-  // محاولة اكتشاف موديل متاح من قائمة Google.
   try {
     const discovered = await discoverAvailableModel()
 
@@ -274,6 +318,18 @@ function localAnalysis(title, body, targetFocus, note) {
   }
 }
 
+const ANALYZE_SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    theme: { type: "STRING" },
+    letter: { type: "STRING" },
+    rhymes: { type: "ARRAY", items: { type: "STRING" } },
+    words: { type: "ARRAY", items: { type: "STRING" } },
+    note: { type: "STRING" },
+  },
+  required: ["theme", "letter", "rhymes", "words", "note"],
+}
+
 export async function analyzeFullPoem(title, body, targetFocus = "") {
   const trimmedTitle = (title || "").trim()
   const trimmedBody = (body || "").trim()
@@ -291,33 +347,45 @@ export async function analyzeFullPoem(title, body, targetFocus = "") {
 
   try {
     const prompt = `أنت ناقد وشاعر عربي فصيح في منصة "أسمار".
-حلل القصيدة وأعد JSON فقط بالحقول:
-theme, letter, rhymes, words, note.
+حلل القصيدة التالية وأعد كائن JSON فقط بالمفاتيح التالية بالضبط:
+- theme: جو القصيدة وغرضها في كلمتين أو ثلاث (مثل: شوق وحنين).
+- letter: حرف الروي الواحد فقط (مثل: ل أو م).
+- rhymes: مصفوفة من 6 كلمات عربية فصيحة تصلح قوافي مناسبة للسياق وحرف الروي.
+- words: مصفوفة من 8 إلى 10 مفردات فصيحة تناسب معجم القصيدة وجوها.
+- note: ملاحظة نقدية موجزة في جملة واحدة.
 
 العنوان: ${trimmedTitle || "بلا عنوان"}
-الكلمة المحددة: ${targetFocus || "غير محددة"}
+الكلمة المحددة للقافية: ${targetFocus || "غير محددة"}
 النص:
-${trimmedBody}
-
-اجعل القوافي والكلمات مناسبة لمعنى القصيدة وسياقها.`
+${trimmedBody}`
 
     const { parsed, quota } = await askGemini(prompt, {
       expectJson: true,
+      responseSchema: ANALYZE_SCHEMA,
     })
 
-    if (!Array.isArray(parsed.rhymes) || !Array.isArray(parsed.words)) {
-      throw new Error("البيانات التي أعادها النموذج غير مكتملة.")
-    }
+    const rawRhymes = normalizeStringList(
+      parsed.rhymes ?? parsed.suggestedRhymes ?? parsed.rhymeWords,
+    )
+    const rawWords = normalizeStringList(
+      parsed.words ?? parsed.suggestedWords ?? parsed.vocabulary ?? parsed.keywords,
+    )
+
+    const rhymes = (rawRhymes.length > 0 ? rawRhymes : localRhyme.rhymes).slice(0, 6)
+    const words = (rawWords.length > 0 ? rawWords : wordBank).slice(0, 10)
+
+    const rawLetter = String(parsed.letter || parsed.rhymeLetter || "")
+      .replace(/[^\u0621-\u064A]/g, "")
+      .slice(-1)
 
     return {
-      theme: String(parsed.theme || "").trim(),
-      letter:
-        String(parsed.letter || localRhyme.letter)
-          .replace(/[^\u0621-\u064A]/g, "")
-          .slice(0, 1) || localRhyme.letter,
-      rhymes: parsed.rhymes.map((w) => String(w).trim()).filter(Boolean).slice(0, 6),
-      words: parsed.words.map((w) => String(w).trim()).filter(Boolean).slice(0, 10),
-      note: String(parsed.note || "").trim() || "تم تحليل القصيدة.",
+      theme: String(parsed.theme || parsed.mood || "").trim(),
+      letter: rawLetter || localRhyme.letter,
+      rhymes,
+      words,
+      note:
+        String(parsed.note || parsed.summary || "").trim() ||
+        "تم تحليل القصيدة واقتراح الكلمات والقوافي المناسبة.",
       source: "ai",
       quota,
     }
@@ -332,6 +400,27 @@ ${trimmedBody}
       quota: getAIQuotaStatus(),
     }
   }
+}
+
+const DIACRITIZE_SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    title: { type: "STRING" },
+    body: { type: "STRING" },
+    options: {
+      type: "ARRAY",
+      items: {
+        type: "OBJECT",
+        properties: {
+          current: { type: "STRING" },
+          choices: { type: "ARRAY", items: { type: "STRING" } },
+        },
+        required: ["current", "choices"],
+      },
+    },
+    note: { type: "STRING" },
+  },
+  required: ["title", "body", "options", "note"],
 }
 
 export async function diacritizePoetryWithAI(title, body) {
@@ -349,27 +438,40 @@ export async function diacritizePoetryWithAI(title, body) {
   }
 
   try {
-    const prompt = `شكّل النص الشعري التالي مع المحافظة على كلماته ومعناه.
+    const prompt = `شكّل النص الشعري التالي تشكيلاً صحيحاً مع المحافظة على كلماته ومعناه.
 أعد JSON فقط بالحقول: title, body, options, note.
+اجعل options مصفوفة من كائنات { current, choices } للكلمات التي تحتمل أكثر من وجه في التشكيل.
 
 العنوان: ${trimmedTitle || "بلا عنوان"}
 النص:
-${trimmedBody}
-
-اجعل options مصفوفة من بدائل التشكيل للكلمات التي تحتمل أكثر من وجه.`
+${trimmedBody}`
 
     const { parsed, quota } = await askGemini(prompt, {
       expectJson: true,
+      responseSchema: DIACRITIZE_SCHEMA,
     })
 
-    if (typeof parsed.body !== "string" || !parsed.body.trim()) {
+    const nextBody = String(parsed.body || parsed.text || "").trim()
+    if (!nextBody) {
       throw new Error("لم يُرجع النموذج نصاً مشكولاً صالحاً.")
     }
 
+    const safeOptions = Array.isArray(parsed.options)
+      ? parsed.options
+          .filter(
+            (opt) =>
+              opt &&
+              typeof opt.current === "string" &&
+              Array.isArray(opt.choices) &&
+              opt.choices.length > 0,
+          )
+          .slice(0, 4)
+      : []
+
     return {
       title: String(parsed.title || trimmedTitle).trim(),
-      body: parsed.body.trim(),
-      options: Array.isArray(parsed.options) ? parsed.options.slice(0, 4) : [],
+      body: nextBody,
+      options: safeOptions,
       note: String(parsed.note || "").trim() || "تم تشكيل النص.",
       quota,
     }
@@ -384,12 +486,22 @@ ${trimmedBody}
   }
 }
 
+const IMPROVE_SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    title: { type: "STRING" },
+    body: { type: "STRING" },
+    note: { type: "STRING" },
+  },
+  required: ["title", "body", "note"],
+}
+
 export async function improvePoetryWithAI(title, body) {
   const trimmedTitle = (title || "").trim()
   const trimmedBody = (body || "").trim()
 
   try {
-    const prompt = `حسّن القصيدة التالية مع المحافظة على فكرتها وصوت الشاعر.
+    const prompt = `حسّن صياغة القصيدة التالية وبلاغتها مع المحافظة على فكرتها وصوت الشاعر.
 أعد JSON فقط بالحقول: title, body, note.
 
 العنوان: ${trimmedTitle || "بلا عنوان"}
@@ -398,15 +510,17 @@ ${trimmedBody}`
 
     const { parsed, quota } = await askGemini(prompt, {
       expectJson: true,
+      responseSchema: IMPROVE_SCHEMA,
     })
 
-    if (typeof parsed.body !== "string" || !parsed.body.trim()) {
+    const nextBody = String(parsed.body || parsed.text || "").trim()
+    if (!nextBody) {
       throw new Error("لم يُرجع النموذج نصاً محسناً صالحاً.")
     }
 
     return {
       title: String(parsed.title || trimmedTitle || "بلا عنوان").trim(),
-      body: parsed.body.trim(),
+      body: nextBody,
       note: String(parsed.note || "").trim() || "تم تحسين النص.",
       quota,
     }
