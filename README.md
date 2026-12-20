@@ -1,16 +1,79 @@
-# React + Vite
+# أَسْمَار (Asmar)
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+> حيث يحلو السهر بين القصائد والأثر.
+> *Where evenings linger among poems and traces.*
 
-Currently, two official plugins are available:
+**Asmar** is an Arabic platform for classical Arabic poetry, designed to make discovering and reading poems a calm experience inspired by the atmosphere of a night gathering (*majlis*). It combines a browsable, searchable poetry archive with poet and poem pages, and a community where visitors can join, write their own poems, and manage a personal page called **«مجلسي»** (*My Majlis*).
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+The project was developed for a Human–Computer Interaction / user interface design course, with a focus on usability and adapting the experience to different users' needs.
 
-## React Compiler
+## Live Links
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **Live application:** https://tubular-lolly-1c7cd5.netlify.app
+- **Post-launch monitoring dashboard:** https://ar2si.github.io/Asmar-App/
 
-## Expanding the Oxlint configuration
+## Key Features
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+- Browse poems by literary era and poetic genre.
+- Search poems and poets, with a clear empty state when nothing matches.
+- A profile page for each poet, with a short biography and their poems.
+- A focused poem-reading page that keeps attention on the text.
+- Join the Asmar community and create a personal «مجلسي» page.
+- Write and share a new poem.
+- An AI assistant that explains verses of poetry.
+- Adaptive UX options, including a simplified view and high-contrast mode, with visible focus states and comfortable touch targets.
+- A fully Arabic, right-to-left interface with a cream and olive visual identity and Arabic typefaces suited to poetry and UI text.
+
+## Post-Launch Monitoring Dashboard
+
+The project includes an interactive post-launch monitoring dashboard covering usage, engagement, and usability indicators: active users, auth-gate conversion, smart back navigation (*goBack*) usage, UX errors and recovery, and the project's usability-test results — task completion rate, average time-on-task, drop-off screens, and SUS score.
+
+Open it here: https://ar2si.github.io/Asmar-App/
+
+> Post-launch activity figures in the dashboard are realistic demo data for presentation and HCI evaluation purposes, while the usability-test indicators come from the project's own usability testing.
+
+## Tech Stack
+
+- React
+- Vite
+- Tailwind CSS
+
+## Running Locally
+
+Install dependencies:
+
+```bash
+npm install
+```
+
+Start the development server:
+
+```bash
+npm run dev
+```
+
+Build for production:
+
+```bash
+npm run build
+```
+
+Preview the production build locally:
+
+```bash
+npm run preview
+```
+
+## Project Structure
+
+```text
+src/
+├── components/   # Shared UI components
+├── context/      # Global application state
+├── data/         # Platform content and poem data
+├── hooks/        # Adaptive UX hooks
+├── pages/        # Platform pages
+└── services/     # AI poetry assistant service
+docs/
+└── index.html    # Post-launch monitoring dashboard (GitHub Pages)
+```
