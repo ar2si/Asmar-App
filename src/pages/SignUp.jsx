@@ -13,7 +13,7 @@ const emptyForm = {
 }
 
 export default function SignUp() {
-  const { submitAuth, go, simplified } = useApp()
+  const { submitAuth, go, simplified, authPrompt } = useApp()
   const [mode, setMode] = useState("signup") // "signup" | "login"
   const [form, setForm] = useState(emptyForm)
   const [localError, setLocalError] = useState("")
@@ -110,6 +110,15 @@ export default function SignUp() {
           <h1 className="font-poetry text-3xl text-[#2F3324] sm:text-4xl">
             {mode === "login" ? "تسجيل الدخول إلى أسمار" : "انضم الى مجتمع اسمار"}
           </h1>
+
+          {authPrompt && (
+            <div
+              role="status"
+              className="mt-4 rounded-2xl border border-[#83876E]/40 bg-[#EAE5DA] px-4 py-3 text-[14px] font-medium text-[#2F3324]"
+            >
+              {authPrompt}
+            </div>
+          )}
 
           <form
             noValidate

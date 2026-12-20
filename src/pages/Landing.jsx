@@ -5,7 +5,7 @@ import { useApp } from "../context/AppContext"
 import { PoetMark, SearchForm } from "../components/ui"
 
 export default function Landing({ empty = false }) {
-  const { openEra, openGenre, openPoet, openPoem, go, featured, view } = useApp()
+  const { openEra, openGenre, openPoet, openPoem, go, featured, view, user, requireAuth } = useApp()
   const loved = topPoem()
   const lovedPoet = poetById(loved.poetId)
   const missed = view.query
@@ -23,9 +23,20 @@ export default function Landing({ empty = false }) {
   const [commentInputs, setCommentInputs] = useState({})
   const [commentsMap, setCommentsMap] = useState({})
 
-  const toggleLike = (id) => setLikedIds((prev) => ({ ...prev, [id]: !prev[id] }))
-  const toggleSave = (id) => setSavedIds((prev) => ({ ...prev, [id]: !prev[id] }))
-  const toggleFollow = (poetId) => setFollowedPoets((prev) => ({ ...prev, [poetId]: !prev[poetId] }))
+  const toggleLike = (id) => {
+    if (!requireAuth("سجّل دخولك أولاً لتسجيل الإعجاب والعودة إلى القصيدة")) return
+    setLikedIds((prev) => ({ ...prev, [id]: !prev[id] }))
+  }
+
+  const toggleSave = (id) => {
+    if (!requireAuth("سجّل دخولك أولاً لحفظ القصيدة في مجلسك والعودة إلى هنا")) return
+    setSavedIds((prev) => ({ ...prev, [id]: !prev[id] }))
+  }
+
+  const toggleFollow = (poetId) => {
+    if (!requireAuth("سجّل دخولك أولاً لمتابعة الشاعر والعودة إلى هنا")) return
+    setFollowedPoets((prev) => ({ ...prev, [poetId]: !prev[poetId] }))
+  }
 
   const submitComment = (id, e) => {
     e.preventDefault()
@@ -103,11 +114,19 @@ export default function Landing({ empty = false }) {
             <h2 className="mt-1 font-poetry text-3xl leading-snug">سَمَرٌ لا يَنْقَطِع</h2>
             <p className="mt-1 text-[15px] text-cream/90">مجلس الشعراء والذائقة الأدبية</p>
             <blockquote className="mt-3 flex min-h-[76px] items-center justify-center rounded-2xl border border-cream-light/20 bg-olive-dark/25 px-4 py-3 text-center font-poetry text-lg leading-relaxed text-cream-light">
-              <p>شَارِكْنَا بَوْحَك.. انْضَمَّ لإِخْوَةِ الحَرْف</p>
+              <p>
+                {user
+                  ? `أهلاً بك يا ${user.name || "ضيف أسمار"}.. مجلسك الأدبي بانتظارك`
+                  : "شَارِكْنَا بَوْحَك.. انْضَمَّ لإِخْوَةِ الحَرْف"}
+              </p>
             </blockquote>
           </div>
-          <button type="button" className="mt-4 self-start min-h-[40px] rounded-full bg-cream-light px-5 text-olive transition hover:bg-cream-hover" onClick={() => go("signup")}>
-            انضم إلى المجتمع
+          <button
+            type="button"
+            className="mt-4 self-start min-h-[40px] rounded-full bg-cream-light px-5 text-olive transition hover:bg-cream-hover"
+            onClick={() => go(user ? "profile" : "signup")}
+          >
+            {user ? "ادخل إلى مجلسي" : "انضم إلى المجتمع"}
           </button>
         </article>
       </section>

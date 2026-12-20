@@ -23,6 +23,9 @@ export function AppProvider({ children }) {
     dwellSeconds,
   } = adaptive
   const [view, setView] = useState({ name: "landing" })
+  const [historyStack, setHistoryStack] = useState([])
+  const [returnTo, setReturnTo] = useState(null)
+  const [authPrompt, setAuthPrompt] = useState("")
   const [user, setUser] = useState(null)
   const [modal, setModal] = useState(null)
   const [userPoems, setUserPoems] = useState(initialUserPoems)
@@ -32,15 +35,63 @@ export function AppProvider({ children }) {
   const [query, setQuery] = useState("")
   const [leaveTarget, setLeaveTarget] = useState(null)
 
-  const go = (name, extra = {}, force = false) => {
+  const go = (name, extra = {}, force = false, recordHistory = true) => {
     const hasUnsaved = Boolean(draft.title.trim() || draft.body.trim())
     if (!force && view.name === "write" && name !== "write" && hasUnsaved) {
       setLeaveTarget({ name, extra })
       return
     }
+    if (recordHistory && view?.name) {
+      setHistoryStack((prev) => [...prev, view])
+    }
+    if (name !== "signup") {
+      setAuthPrompt("")
+    }
     setLeaveTarget(null)
     setFlash("")
     setView({ name, ...extra })
+  }
+
+  const goBack = (fallbackName = "browse", fallbackExtra = {}) => {
+    const hasUnsaved = Boolean(draft.title.trim() || draft.body.trim())
+    if (view.name === "write" && hasUnsaved) {
+      setLeaveTarget({ name: fallbackName, extra: fallbackExtra })
+      return
+    }
+    setLeaveTarget(null)
+    setFlash("")
+    setAuthPrompt("")
+    setHistoryStack((prev) => {
+      if (prev.length === 0) {
+        setView({ name: fallbackName, ...fallbackExtra })
+        return prev
+      }
+      const nextStack = [...prev]
+      const previousView = nextStack.pop()
+      setView(previousView)
+      return nextStack
+    })
+  }
+
+  const requireAuth = (message = "سجّل دخولك أولاً لحفظ التفاعل والعودة إلى هنا") => {
+    if (user) return true
+    if (view?.name && view.name !== "signup") {
+      setReturnTo(view)
+    }
+    setAuthPrompt(message)
+    go("signup")
+    return false
+  }
+
+  const finishAuthRedirect = () => {
+    setAuthPrompt("")
+    if (returnTo && returnTo.name && returnTo.name !== "signup") {
+      const target = returnTo
+      setReturnTo(null)
+      go(target.name, target)
+      return
+    }
+    go("profile")
   }
 
   const likesOf = (poem) => poem.likes + (likes[poem.id] || 0)
@@ -95,7 +146,7 @@ export function AppProvider({ children }) {
         email,
         level: prev?.level || "متذوق أدبي",
       }))
-      go("profile")
+      finishAuthRedirect()
       return true
     }
 
@@ -115,7 +166,7 @@ export function AppProvider({ children }) {
     }
 
     setUser({ name, email, level: form.level })
-    go("profile")
+    finishAuthRedirect()
     return true
   }
 
@@ -209,6 +260,11 @@ export function AppProvider({ children }) {
       dwellSeconds,
       view,
       go,
+      goBack,
+      canGoBack: historyStack.length > 0,
+      requireAuth,
+      authPrompt,
+      setAuthPrompt,
       user,
       modal,
       setModal,
@@ -248,6 +304,9 @@ export function AppProvider({ children }) {
       activeField,
       dwellSeconds,
       view,
+      historyStack,
+      returnTo,
+      authPrompt,
       user,
       modal,
       userPoems,

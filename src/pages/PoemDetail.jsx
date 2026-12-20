@@ -77,7 +77,7 @@ function cleanWord(token) {
 }
 
 export default function PoemDetail() {
-  const { view, openPoet, setModal, likesOf, toggleLike, formatCount, go } = useApp()
+  const { view, openPoet, setModal, likesOf, toggleLike, formatCount, go, goBack, canGoBack } = useApp()
   const poem = poemById(view.id)
 
   const explanationRequestRef = useRef(0)
@@ -441,6 +441,15 @@ export default function PoemDetail() {
 
       <article className="h-fit rounded-[28px] border border-cream-dark bg-cream-light p-5 md:p-8">
         <div className="flex flex-wrap items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => goBack("browse")}
+            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-cream-dark bg-cream px-3.5 text-[13px] font-medium text-olive transition hover:bg-cream-hover"
+          >
+            <span aria-hidden="true">→</span>
+            <span>{canGoBack ? "عودة" : "تصفح القصائد"}</span>
+          </button>
+
           <p className="text-[15px] text-sage-dark">
             {era?.name || matchedDatasetPoem?.poet_era} · {genre?.name}
           </p>

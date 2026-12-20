@@ -24,3 +24,5 @@ dist-ssr
 *.sw?
 
 src/data/poems-dataset.json
+
+Arabic_Poetry_Dataset.csv
