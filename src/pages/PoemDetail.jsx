@@ -520,8 +520,8 @@ export default function PoemDetail() {
                 }`}
               >
                 {ajuzText ? (
-                  <div className="mx-auto grid max-w-[50rem] items-start gap-x-8 gap-y-1 sm:grid-cols-[1fr_2rem_1fr]">
-                    <p className="min-w-0 whitespace-nowrap text-justify font-poetry text-[clamp(15px,2.1vw,22px)] leading-loose [text-align-last:justify] [text-justify:kashida] [word-spacing:-0.08em]">
+                  <div className="mx-auto grid max-w-[40rem] items-start gap-x-8 gap-y-1 sm:grid-cols-[1fr_2rem_1fr]">
+                    <p className="min-w-0 whitespace-nowrap text-justify font-poetry text-[clamp(15px,1.9vw,20px)] leading-loose [text-align-last:justify] [text-justify:kashida] [word-spacing:-0.08em]">
                       {renderClickableHemistich(sadrText)}
                     </p>
                     <span
@@ -530,7 +530,7 @@ export default function PoemDetail() {
                     >
                       {index + 1}
                     </span>
-                    <p className="min-w-0 whitespace-nowrap text-justify font-poetry text-[clamp(15px,2.1vw,22px)] leading-loose [text-align-last:justify] [text-justify:kashida] [word-spacing:-0.08em]">
+                    <p className="min-w-0 whitespace-nowrap text-justify font-poetry text-[clamp(15px,1.9vw,20px)] leading-loose [text-align-last:justify] [text-justify:kashida] [word-spacing:-0.08em]">
                       {renderClickableHemistich(ajuzText)}
                     </p>
                   </div>
