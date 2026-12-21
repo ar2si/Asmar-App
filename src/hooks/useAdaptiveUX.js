@@ -34,6 +34,7 @@ export function useAdaptiveUX() {
   const contrastRef = useRef(false)
 
   const pushLog = useCallback((entry) => {
+    console.log("[AdaptiveUX]", entry);
     setLog((prev) =>
       [
         {
