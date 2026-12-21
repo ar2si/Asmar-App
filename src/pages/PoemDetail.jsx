@@ -481,8 +481,8 @@ export default function PoemDetail() {
                 }`}
               >
                 {ajuzText ? (
-                  <div className="mx-auto grid max-w-[54rem] items-start gap-x-8 gap-y-1 sm:grid-cols-[1fr_2rem_1fr]">
-                    <p className="text-justify font-poetry text-[22px] leading-loose [text-align-last:justify] [text-justify:kashida] md:text-2xl">
+                  <div className="mx-auto grid max-w-[46rem] items-start gap-x-8 gap-y-1 sm:grid-cols-[1fr_2rem_1fr]">
+                    <p className="min-w-0 text-justify font-poetry text-[20px] leading-loose [text-align-last:justify] [text-justify:kashida] md:text-[22px]">
                       {renderClickableHemistich(sadrText)}
                     </p>
                     <span
@@ -491,7 +491,7 @@ export default function PoemDetail() {
                     >
                       {index + 1}
                     </span>
-                    <p className="text-justify font-poetry text-[22px] leading-loose [text-align-last:justify] [text-justify:kashida] md:text-2xl">
+                    <p className="min-w-0 text-justify font-poetry text-[20px] leading-loose [text-align-last:justify] [text-justify:kashida] md:text-[22px]">
                       {renderClickableHemistich(ajuzText)}
                     </p>
                   </div>
