@@ -1,9 +1,37 @@
 import { useEffect, useRef, useState } from "react"
-import datasetPoems from "../data/poems-dataset.json"
 import { eraById, genreById, poemById, poetById } from "../data/content"
 import { useApp } from "../context/AppContext"
 import { PoetMark } from "../components/ui"
 import { explainBaytWithAI, getAIQuotaStatus } from "../services/poetryAI"
+
+let datasetCache = null
+let datasetPromise = null
+
+function loadDatasetPoems() {
+  if (datasetCache) return Promise.resolve(datasetCache)
+  if (!datasetPromise) {
+    datasetPromise = Promise.all(
+      ["poems-dataset-1.b64.txt", "poems-dataset-2.b64.txt"].map((name) =>
+        fetch(`${import.meta.env.BASE_URL}${name}`).then((res) => {
+          if (!res.ok) throw new Error("dataset unavailable")
+          return res.text()
+        }),
+      ),
+    )
+      .then(async (parts) => {
+        const binary = atob(parts.join("").trim())
+        const bytes = Uint8Array.from(binary, (ch) => ch.charCodeAt(0))
+        const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))
+        return new Response(stream).json()
+      })
+      .then((data) => {
+        datasetCache = Array.isArray(data) ? data : []
+        return datasetCache
+      })
+      .catch(() => [])
+  }
+  return datasetPromise
+}
 
 const WORD_GLOSSARY = {
   أَرَقٌ: "سهرٌ وطول امتناع عن النوم من الوجد أو الهم.",
@@ -95,6 +123,17 @@ export default function PoemDetail() {
   const [commentOpen, setCommentOpen] = useState(false)
   const [commentText, setCommentText] = useState("")
   const [comments, setComments] = useState([])
+  const [datasetPoems, setDatasetPoems] = useState(() => datasetCache || [])
+
+  useEffect(() => {
+    let alive = true
+    loadDatasetPoems().then((data) => {
+      if (alive && data.length) setDatasetPoems(data)
+    })
+    return () => {
+      alive = false
+    }
+  }, [])
 
   useEffect(() => {
     setQuota(getAIQuotaStatus())
@@ -481,8 +520,8 @@ export default function PoemDetail() {
                 }`}
               >
                 {ajuzText ? (
-                  <div className="mx-auto grid max-w-[46rem] items-start gap-x-8 gap-y-1 sm:grid-cols-[1fr_2rem_1fr]">
-                    <p className="min-w-0 text-justify font-poetry text-[20px] leading-loose [text-align-last:justify] [text-justify:kashida] md:text-[22px]">
+                  <div className="mx-auto grid max-w-[50rem] items-start gap-x-8 gap-y-1 sm:grid-cols-[1fr_2rem_1fr]">
+                    <p className="min-w-0 whitespace-nowrap text-justify font-poetry text-[clamp(15px,2.1vw,22px)] leading-loose [text-align-last:justify] [text-justify:kashida]">
                       {renderClickableHemistich(sadrText)}
                     </p>
                     <span
@@ -491,7 +530,7 @@ export default function PoemDetail() {
                     >
                       {index + 1}
                     </span>
-                    <p className="min-w-0 text-justify font-poetry text-[20px] leading-loose [text-align-last:justify] [text-justify:kashida] md:text-[22px]">
+                    <p className="min-w-0 whitespace-nowrap text-justify font-poetry text-[clamp(15px,2.1vw,22px)] leading-loose [text-align-last:justify] [text-justify:kashida]">
                       {renderClickableHemistich(ajuzText)}
                     </p>
                   </div>
