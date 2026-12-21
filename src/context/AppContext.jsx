@@ -1,4 +1,13 @@
-import { createContext, useContext, useMemo, useState } from "react"
+import { createContext, useContext, useEffect, useMemo, useState } from "react"
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDocs,
+  orderBy,
+  query as fsQuery,
+} from "firebase/firestore"
+import { db } from "../firebase"
 import {
   featuredPoem,
   formatCount,
@@ -34,6 +43,32 @@ export function AppProvider({ children }) {
   const [flash, setFlash] = useState("")
   const [query, setQuery] = useState("")
   const [leaveTarget, setLeaveTarget] = useState(null)
+
+  useEffect(() => {
+    const loadCloudPoems = async () => {
+      try {
+        const q = fsQuery(collection(db, "poems"), orderBy("createdAt", "desc"))
+        const snapshot = await getDocs(q)
+        const cloudPoems = snapshot.docs.map((d) => ({
+          id: d.id,
+          title: d.data().title || "",
+          body: d.data().body || "",
+          status: d.data().status || "public",
+          likes: d.data().likes || 0,
+        }))
+        if (cloudPoems.length > 0) {
+          setUserPoems((prev) => {
+            const existingIds = new Set(cloudPoems.map((p) => p.id))
+            const localOnly = prev.filter((p) => !existingIds.has(p.id))
+            return [...cloudPoems, ...localOnly]
+          })
+        }
+      } catch (err) {
+        console.error("Error loading poems from Firestore:", err)
+      }
+    }
+    loadCloudPoems()
+  }, [])
 
   const go = (name, extra = {}, force = false, recordHistory = true) => {
     const hasUnsaved = Boolean(draft.title.trim() || draft.body.trim())
@@ -174,8 +209,11 @@ export function AppProvider({ children }) {
 
   const confirmDelete = () => {
     if (modal?.source === "profile" && modal.id) {
+      deleteDoc(doc(db, "poems", modal.id)).catch((err) =>
+        console.error("Firebase delete error:", err),
+      )
       setUserPoems((prev) => prev.filter((poem) => poem.id !== modal.id))
-      setFlash("حُذفت القصيدة من مجلسك.")
+      setFlash("حُذفت القصيدة من مجلسك ومن قاعدة البيانات.")
     } else {
       setDraft({ title: "", body: "", editingId: null })
       setFlash("حُذف نص المحرر.")

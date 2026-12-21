@@ -8,6 +8,8 @@ import {
 } from "../services/poetryAI"
 import { useApp } from "../context/AppContext"
 import { Button } from "../components/ui"
+import { addDoc, collection, serverTimestamp } from "firebase/firestore"
+import { db } from "../firebase"
 
 function stripDiacritics(str = "") {
   return str.replace(/[\u064B-\u065F\u0670]/g, "").trim()
@@ -204,9 +206,18 @@ export default function WritePoem() {
     }
 
     const poemTitle = draft.title.trim()
+    const poemBody = draft.body.trim()
     setErrorMsg("")
     setFieldErrors({})
     saveUserPoem(mode)
+
+    // حفظ نسخة في Firebase Firestore
+    addDoc(collection(db, "poems"), {
+      title: poemTitle,
+      body: poemBody,
+      status: mode,
+      createdAt: serverTimestamp(),
+    }).catch((err) => console.error("Firebase save error:", err))
 
     if (targetAfter?.name) {
       navigateAfterAction(targetAfter)
