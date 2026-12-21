@@ -9,7 +9,7 @@ The project was developed for a Human–Computer Interaction / user interface de
 
 ## Live Links
 
-- **Live application:** https://tubular-lolly-1c7cd5.netlify.app
+- **Live application:** https://ar2si.github.io/Asmar-App/app/
 - **Post-launch monitoring dashboard:** https://ar2si.github.io/Asmar-App/
 
 ## Key Features
