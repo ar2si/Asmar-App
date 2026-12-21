@@ -332,7 +332,7 @@ export default function SignUp() {
       {!simplified && (
         <aside aria-hidden="true" className="relative hidden min-h-[480px] bg-[#1E1D19] lg:block">
           <img
-            src="/auth-candle.jpg"
+            src={`${import.meta.env.BASE_URL}auth-candle.jpg`}
             onError={(event) => {
               event.currentTarget.src = heroImg
             }}
