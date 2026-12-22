@@ -141,6 +141,7 @@ export default function UserProfile() {
                     <PoemCard
                       key={poem.id}
                       poem={poem}
+                      userLevel={level}
                       onEdit={() => editUserPoem(poem)}
                       onDelete={() =>
                         askDelete({
@@ -367,7 +368,10 @@ export default function UserProfile() {
   )
 }
 
-function PoemCard({ poem, onEdit, onDelete }) {
+function PoemCard({ poem, onEdit, onDelete, userLevel }) {
+  const LEVELS = ["قارئ مبتدئ", "باحث", "متذوق أدبي"]
+  const required = poem.commentLevel || "الكل"
+  const canComment = required === "الكل" || LEVELS.indexOf(userLevel) >= LEVELS.indexOf(required)
   const verses = (poem.body || "")
     .split("\n")
     .map((line) => line.trim())
@@ -399,6 +403,12 @@ function PoemCard({ poem, onEdit, onDelete }) {
       </div>
 
       <div className="mt-3.5 flex items-center justify-end gap-2 border-t border-[#D3CFC4] pt-2.5">
+        <button type="button" disabled={!canComment}
+          title={canComment ? "إضافة تعليق" : `التعليق متاح لمستوى ${required} فأعلى`}
+          aria-label={canComment ? `تعليق على قصيدة ${poem.title}` : `التعليق على قصيدة ${poem.title} متاح لمستوى ${required} فأعلى`}
+          className={`rounded-full border px-3 py-1 text-[13px] transition ${canComment ? "border-[#7A7D65] text-[#3B3F2E] hover:bg-[#DCD8CE]" : "cursor-not-allowed border-[#C7C3B8] text-[#9C9B88] opacity-50"}`}>
+          تعليق
+        </button>
         <button
           type="button"
           onClick={onEdit}

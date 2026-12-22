@@ -39,7 +39,7 @@ export function AppProvider({ children }) {
   const [modal, setModal] = useState(null)
   const [userPoems, setUserPoems] = useState(initialUserPoems)
   const [likes, setLikes] = useState({})
-  const [draft, setDraft] = useState({ title: "", body: "", editingId: null })
+  const [draft, setDraft] = useState({ title: "", body: "", editingId: null, commentLevel: "الكل" })
   const [flash, setFlash] = useState("")
   const [query, setQuery] = useState("")
   const [leaveTarget, setLeaveTarget] = useState(null)
@@ -55,6 +55,7 @@ export function AppProvider({ children }) {
           body: d.data().body || "",
           status: d.data().status || "public",
           likes: d.data().likes || 0,
+          commentLevel: d.data().commentLevel || "الكل",
         }))
         if (cloudPoems.length > 0) {
           setUserPoems((prev) => {
@@ -215,7 +216,7 @@ export function AppProvider({ children }) {
       setUserPoems((prev) => prev.filter((poem) => poem.id !== modal.id))
       setFlash("حُذفت القصيدة من مجلسك ومن قاعدة البيانات.")
     } else {
-      setDraft({ title: "", body: "", editingId: null })
+      setDraft({ title: "", body: "", editingId: null, commentLevel: "الكل" })
       setFlash("حُذف نص المحرر.")
     }
     setModal(null)
@@ -263,20 +264,21 @@ export function AppProvider({ children }) {
       body,
       status,
       likes: 0,
+      commentLevel: draft.commentLevel || "الكل",
     }
     setUserPoems((prev) => {
       const exists = prev.some((item) => item.id === poem.id)
       if (!exists) return [poem, ...prev]
       return prev.map((item) => (item.id === poem.id ? { ...item, ...poem, likes: item.likes } : item))
     })
-    setDraft({ title: "", body: "", editingId: null })
+    setDraft({ title: "", body: "", editingId: null, commentLevel: "الكل" })
     setFlash(status === "public" ? "نُشرت القصيدة في المنشورات العامة." : "حُفظت القصيدة في المسودات.")
     go("profile", {}, true)
     return true
   }
 
   const editUserPoem = (poem) => {
-    setDraft({ title: poem.title, body: poem.body, editingId: poem.id })
+    setDraft({ title: poem.title, body: poem.body, editingId: poem.id, commentLevel: poem.commentLevel || "الكل" })
     go("write")
   }
 

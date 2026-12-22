@@ -216,6 +216,7 @@ export default function WritePoem() {
       title: poemTitle,
       body: poemBody,
       status: mode,
+      commentLevel: draft.commentLevel || "الكل",
       createdAt: serverTimestamp(),
     }).catch((err) => console.error("Firebase save error:", err))
 
@@ -572,6 +573,19 @@ export default function WritePoem() {
             <p className="text-[15px] text-olive-dark">{statusMsg || flash}</p>
           )}
         </div>
+
+        <fieldset className="mt-4">
+          <legend className="mb-2 text-[15px] text-olive-dark">من يقدر يعلق على قصيدتك؟</legend>
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="مستوى من يقدر يعلق">
+            {["الكل", "قارئ مبتدئ", "باحث", "متذوق أدبي"].map((level) => (
+              <button key={level} type="button" role="radio" aria-checked={(draft.commentLevel || "الكل") === level}
+                onClick={() => setDraft((prev) => ({ ...prev, commentLevel: level }))}
+                className={`min-h-[40px] rounded-full border px-4 text-[14px] transition ${(draft.commentLevel || "الكل") === level ? "border-olive bg-olive text-cream-light" : "border-cream-dark text-olive hover:bg-cream-hover"}`}>
+                {level}
+              </button>
+            ))}
+          </div>
+        </fieldset>
 
         <div className="mt-3 flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => handleSaveOrPublish("draft", null)}>
