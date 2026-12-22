@@ -587,3 +587,5 @@ export async function explainBaytWithAI({
 // Rebuild with fresh Asmar Gemini key.
 
 // Rebuild with standard Asmar Gemini key.
+
+// Rebuild with working Gemini key.
