@@ -12,7 +12,7 @@ export default function Landing({ empty = false }) {
   const topBayt = loved.bayts?.[0]
 
   const exploreFeed = [
-    featured,
+    { ...featured, commentLevel: "متذوق أدبي" },
     ...poems.filter((p) => p.id !== featured.id),
   ]
 
@@ -244,8 +244,10 @@ export default function Landing({ empty = false }) {
                         <button
                           type="button"
                           aria-label="إضافة تعليق"
-                          onClick={() => setCommentOpenId((prev) => (prev === item.id ? null : item.id))}
-                          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3 text-[14px] text-cream-light transition hover:bg-cream-light/15"
+                          disabled={Boolean(user) && ["قارئ مبتدئ", "باحث", "متذوق أدبي"].indexOf(user.level) < ["قارئ مبتدئ", "باحث", "متذوق أدبي"].indexOf(item.commentLevel || "قارئ مبتدئ")}
+                          title={item.commentLevel ? `التعليق متاح لمستوى ${item.commentLevel} فأعلى` : "إضافة تعليق"}
+                          onClick={() => { if (!requireAuth("سجّل دخولك أولاً للتعليق على القصيدة")) return; setCommentOpenId((prev) => (prev === item.id ? null : item.id)) }}
+                          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3 text-[14px] text-cream-light transition hover:bg-cream-light/15 disabled:cursor-not-allowed disabled:opacity-40"
                         >
                           <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
                             <path strokeLinecap="round" strokeLinejoin="round" d="M8 10h8M8 14h5m-9 6l2.5-3.5A8.5 8.5 0 1120.5 12a8.5 8.5 0 01-8.5 8.5c-1.4 0-2.7-.3-3.9-.9L4 20z" />
