@@ -580,3 +580,4 @@ export async function explainBaytWithAI({
     }
   }
 }
+// Rebuild with updated Gemini key.
