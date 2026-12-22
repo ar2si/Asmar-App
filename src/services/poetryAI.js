@@ -4,9 +4,9 @@ const API_KEY = (import.meta.env.VITE_GEMINI_API_KEY || "").trim()
 const BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
 
 const CANDIDATE_MODELS = [
-  "gemini-3.5-flash-lite",
-  "gemini-3.6-flash",
-  "gemini-3.8-flash",
+  "gemini-2.5-flash-lite",
+  "gemini-2.5-flash",
+  "gemini-2.0-flash",
 ]
 
 const DAILY_LIMIT = 20
