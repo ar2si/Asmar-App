@@ -437,7 +437,7 @@ export async function diacritizePoetryWithAI(title, body) {
   }
 
   try {
-    const prompt = `شكّل النص الشعري التالي تشكيلاً صحيحاً مع المحافظة على كلماته ومعناه.
+    const prompt = `شكّل النص الشعري التالي تشكيلاً صحيحاً مع المحافظة على كلماته ومعناه. اكتب كل بيت في سطر مستقل، ولا تجمع الأبيات في سطر واحد.
 أعد JSON فقط بالحقول: title, body, options, note.
 اجعل options مصفوفة من كائنات { current, choices } للكلمات التي تحتمل أكثر من وجه في التشكيل.
 
@@ -500,7 +500,7 @@ export async function improvePoetryWithAI(title, body) {
   const trimmedBody = (body || "").trim()
 
   try {
-    const prompt = `حسّن صياغة القصيدة التالية وبلاغتها مع المحافظة على فكرتها وصوت الشاعر.
+    const prompt = `حسّن صياغة القصيدة التالية وبلاغتها مع المحافظة على فكرتها وصوت الشاعر. اكتب كل بيت في سطر مستقل، ولا تجمع الأبيات في سطر واحد.
 أعد JSON فقط بالحقول: title, body, note.
 
 العنوان: ${trimmedTitle || "بلا عنوان"}
