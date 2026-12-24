@@ -165,11 +165,12 @@ async function callModel(
   }
 
   const response = await fetch(
-    "https://asmar-proxy.sindi-ar.workers.dev",
+    `${BASE_URL}/models/${cleanModel}:generateContent`,
     {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
+        "x-goog-api-key": API_KEY,
       },
       body: JSON.stringify({
         contents: [
